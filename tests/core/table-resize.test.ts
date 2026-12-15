@@ -27,7 +27,7 @@ describe('table column resizing', () => {
     expect(handles[0].getAttribute('tabindex')).toBe('0');
   });
 
-  it('leaves raw HTML tables unchanged when a document is rendered', async () => {
+  it('does not add resize handles to raw HTML tables when rendered', async () => {
     await renderDocument(
       container,
       '<table><tr><th>Name</th><th>Value</th></tr><tr><td>A</td><td>B</td></tr></table>',

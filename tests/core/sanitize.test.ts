@@ -22,7 +22,7 @@ describe('markdown sanitization', () => {
     expect(html).not.toMatch(/javascript:/i);
     expect(html).not.toMatch(/onerror=/i);
     expect(html).toContain('href="#"');
-    expect(html).toContain('<img>');
+    expect(html).toMatch(/<img\b/);
   });
 
   it('sanitizes links inside definition lists', async () => {

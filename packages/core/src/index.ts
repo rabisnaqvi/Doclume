@@ -1,6 +1,7 @@
 // packages/core/src/index.ts
 
 export { renderDocument } from './renderer.js';
+export { destroyMediaViewer } from './media-viewer.js';
 
 export { bootstrapRoot } from './bootstrap.js';
 export { THEMES } from './themes.js';

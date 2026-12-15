@@ -252,6 +252,288 @@ test('renders Mermaid on first open', async ({ page }) => {
   });
 });
 
+test('opens Mermaid diagrams with readable fit and scrollable zoom', async ({ page }) => {
+  const markdown = `# Wide diagram
+
+\`\`\`mermaid
+flowchart TD
+  A["Start with a long readable label"] --> B["Inspect every corner of the rendered diagram"]
+  B --> C["Keep the diagram crisp while zooming"]
+  C --> D["Finish with another long readable label"]
+  D --> E["Move upward and downward through the full diagram"]
+  E --> F["Reach the final corner without clipping"]
+\`\`\``;
+  await page.addInitScript((source) => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown: source, name: 'wide-diagram.md' }));
+  }, markdown);
+
+  await page.setViewportSize({ width: 720, height: 900 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+
+  const article = page.locator('article.markdown');
+  const mermaid = article.locator('.mermaid').first();
+  await expect(mermaid.locator('svg')).toBeVisible();
+  await expect(mermaid).toHaveCSS('cursor', 'zoom-in');
+
+  const openDiagram = article.getByRole('button', { name: /open diagram/i });
+  await expect(openDiagram).toHaveText('Open diagram');
+  expect((await openDiagram.boundingBox())!.y).toBeLessThan((await mermaid.boundingBox())!.y);
+  await openDiagram.click();
+  const dialog = page.getByRole('dialog', { name: 'Diagram detail viewer' });
+  const viewport = dialog.locator('.doclume-media-viewer__viewport');
+  const svg = dialog.locator('.mermaid svg');
+
+  await dialog.getByRole('button', { name: 'Fit content to viewport' }).click();
+  const viewportBox = (await viewport.boundingBox())!;
+  expect((await svg.boundingBox())!.width).toBeCloseTo(viewportBox.width - 48, 0);
+
+  await dialog.getByRole('button', { name: 'Zoom in' }).click();
+  const zoomed = (await svg.boundingBox())!;
+  expect(zoomed.x).toBeGreaterThan(viewportBox.x);
+  expect(zoomed.y).toBeGreaterThan(viewportBox.y);
+  expect(zoomed.width).toBeGreaterThan(viewportBox.width);
+  await page.mouse.move(viewportBox.x + 150, viewportBox.y + 150);
+  await page.mouse.wheel(10000, 10000);
+  await expect.poll(async () => {
+    const box = (await svg.boundingBox())!;
+    return Math.max(box.x + box.width - viewportBox.x - viewportBox.width,
+      box.y + box.height - viewportBox.y - viewportBox.height);
+  }).toBeLessThanOrEqual(1);
+  expect((await svg.boundingBox())!.width).toBeCloseTo(zoomed.width, 0);
+  await page.mouse.wheel(-10000, -10000);
+  await expect.poll(async () => (await svg.boundingBox())!.x).toBeCloseTo(zoomed.x, 0);
+  await expect.poll(async () => (await svg.boundingBox())!.y).toBeCloseTo(zoomed.y, 0);
+  await page.keyboard.press('f');
+  await expect.poll(async () => (await svg.boundingBox())!.width).toBeCloseTo(viewportBox.width - 48, 0);
+  expect((await svg.boundingBox())!.y).toBeGreaterThan(viewportBox.y);
+});
+
+test('keeps a wide sequence diagram readable at Fit in a narrow viewer', async ({ page }) => {
+  const markdown = `\`\`\`mermaid
+sequenceDiagram
+  participant A as Application gateway
+  participant B as Identity verification service
+  participant C as Query processor
+  participant D as Persistent storage backend
+  participant E as Async notification service
+  A->>B: Validate inbound request
+  B->>C: Run the requested query
+  C->>D: Fetch the data
+  D->>E: Send response notification
+\`\`\``;
+  await page.setViewportSize({ width: 720, height: 900 });
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'sequence.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(markdown),
+  });
+  await expect(page.locator('article .mermaid svg')).toBeVisible();
+  await page.getByRole('button', { name: /open diagram/i }).click();
+  const dialog = page.getByRole('dialog', { name: 'Diagram detail viewer' });
+  await dialog.getByRole('button', { name: 'Fit content to viewport' }).click();
+  const viewportBox = (await dialog.locator('.doclume-media-viewer__viewport').boundingBox())!;
+  const svgBox = (await dialog.locator('svg').boundingBox())!;
+  expect(svgBox.x).toBeGreaterThan(viewportBox.x);
+  expect(svgBox.width).toBeGreaterThan(viewportBox.width);
+  await expect(dialog.getByRole('button', { name: 'Reset zoom to 100 percent' })).toBeVisible();
+});
+
+test('grows a large image after fitting its authored thumbnail to the viewer width', async ({ page }) => {
+  const image = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><rect width="1600" height="1000" fill="#204060"/></svg>').toString('base64');
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'image.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(`<img alt="Corner markers" style="width: 80px; zoom: 1.5 !important;" src="data:image/svg+xml;base64,${image}">`),
+  });
+  const thumbnail = page.getByRole('button', { name: 'Open image: Corner markers' });
+  expect((await thumbnail.boundingBox())!.width).toBe(120);
+  await thumbnail.click();
+  const dialog = page.getByRole('dialog', { name: 'Image detail viewer' });
+  const preview = dialog.locator('img');
+  const viewport = dialog.locator('.doclume-media-viewer__viewport');
+  await dialog.getByRole('button', { name: 'Fit content to viewport' }).click();
+  const width = (await viewport.boundingBox())!.width;
+  await expect.poll(async () => (await preview.boundingBox())!.width).toBeCloseTo(width - 48, 0);
+  await dialog.getByRole('button', { name: 'Zoom in' }).click();
+  expect((await preview.boundingBox())!.width).toBeGreaterThan(width);
+  await page.keyboard.press('Escape');
+  expect((await thumbnail.boundingBox())!.width).toBe(120);
+  expect(await thumbnail.evaluate((image) => image.style.getPropertyPriority('zoom'))).toBe('important');
+});
+
+test('restores the same reader position and focus after opening a tall image at the end', async ({ page }) => {
+  const image = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="580" height="940"><rect width="580" height="940" fill="#204060"/></svg>').toString('base64');
+  const paragraphs = Array.from({ length: 42 }, (_, index) => `Paragraph ${index + 1}.`).join('\n\n');
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'tall-image.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(`${paragraphs}\n\n![Tall](data:image/svg+xml;base64,${image})`),
+  });
+  const opener = page.getByRole('button', { name: 'Open image: Tall' });
+  await opener.evaluate((image: HTMLImageElement) => image.decode());
+  await opener.focus();
+  const before = await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    return window.scrollY;
+  });
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
+
+test('keeps untouched table columns stable when resizing a zoomed column', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'table.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(resizableTableMarkdown),
+  });
+  await page.getByRole('button', { name: 'Open table in detail viewer' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Zoom in' }).click();
+  const name = dialog.getByRole('columnheader', { name: /^Name/ });
+  const details = dialog.getByRole('columnheader', { name: /^Details/ });
+  const handle = dialog.getByRole('separator', { name: 'Resize Name column' });
+  const nameBefore = (await name.boundingBox())!.width;
+  const detailsBefore = (await details.boundingBox())!.width;
+  await handle.press('ArrowRight');
+  const nameAfterKey = (await name.boundingBox())!.width;
+  expect(nameAfterKey).toBeGreaterThan(nameBefore);
+  expect((await details.boundingBox())!.width).toBeCloseTo(detailsBefore, 0);
+
+  const grip = (await handle.boundingBox())!;
+  const x = grip.x + grip.width / 2;
+  const y = grip.y + grip.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 50, y);
+  await page.mouse.up();
+  expect((await name.boundingBox())!.width - nameAfterKey).toBeCloseTo(50, 0);
+  expect((await details.boundingBox())!.width).toBeCloseTo(detailsBefore, 0);
+
+  await page.keyboard.press('Escape');
+  const inlineDetails = page.locator('article').getByRole('columnheader', { name: /^Details/ });
+  expect((await inlineDetails.boundingBox())!.width).toBeCloseTo(detailsBefore / 1.25, 0);
+});
+
+test('fits a raw HTML table inline and allows keyboard access to its disclosure in the viewer', async ({ page }) => {
+  const image = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400"><rect width="1600" height="400" fill="#204060"/></svg>').toString('base64');
+  const markdown = `<table><tr><td><img alt="Large" src="data:image/svg+xml;base64,${image}"></td><td><details><summary>Read more</summary><p>Table details</p></details></td></tr></table>`;
+  await page.setViewportSize({ width: 720, height: 900 });
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'raw-table.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(markdown),
+  });
+  const article = page.locator('article.markdown');
+  const inlineTable = article.getByRole('table');
+  await inlineTable.locator('img').evaluate((image: HTMLImageElement) => image.decode());
+  expect((await inlineTable.boundingBox())!.width).toBeLessThanOrEqual((await article.boundingBox())!.width);
+
+  await article.getByRole('button', { name: 'Open table in detail viewer' }).click();
+  const dialog = page.getByRole('dialog');
+  const summary = dialog.locator('summary');
+  await page.keyboard.press('Shift+Tab');
+  await expect(summary).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByText('Table details')).toBeVisible();
+});
+
+test('follows a mixed text and image link with a click or Enter', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'links.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('[Read more ![Preview](https://example.test/preview.png)](#section)\n\n## Section'),
+  });
+  const link = page.getByRole('link', { name: /Read more/ });
+  await link.click();
+  await expect(page).toHaveURL(/#section$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goBack();
+  await link.press('Enter');
+  await expect(page).toHaveURL(/#section$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('opens an image when activated inside a table detail viewer', async ({ page }) => {
+  const image = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect width="100" height="50" fill="#204060"/></svg>').toString('base64');
+  const src = `data:image/svg+xml;base64,${image}`;
+  const markdown = `| Images |\n| --- |\n| ![Thumbnail](${src}) |\n| [![Linked thumbnail](${src})](#destination) |\n\n## Destination`;
+  await page.goto('/');
+  const readerUrl = page.url();
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'table-images.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(markdown),
+  });
+  const opener = page.getByRole('button', { name: 'Open table in detail viewer' });
+  const tableDialog = page.getByRole('dialog', { name: 'Table detail viewer' });
+  const imageDialog = page.getByRole('dialog', { name: 'Image detail viewer' });
+  const inlineTable = page.locator('article.markdown').getByRole('table');
+  await opener.click();
+  await tableDialog.getByRole('button', { name: 'Open image: Thumbnail' }).press('Enter');
+  await expect(imageDialog).toBeVisible();
+  await expect(tableDialog).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(inlineTable.getByRole('button', { name: 'Open image: Thumbnail' })).toBeFocused();
+
+  await opener.click();
+  await tableDialog.getByRole('link', { name: 'Linked thumbnail' }).click();
+  await expect(imageDialog.getByRole('link', { name: 'Open image link in a new tab' })).toHaveAttribute('href', '#destination');
+  await expect(page).toHaveURL(readerUrl);
+  await page.keyboard.press('Escape');
+  await expect(inlineTable.getByRole('link', { name: 'Linked thumbnail' })).toBeFocused();
+});
+
+test('keeps both ends of a wide table reachable at readable Fit', async ({ page }) => {
+  const columns = Array.from({ length: 10 }, (_, index) => `Column ${index + 1}`);
+  const markdown = [
+    `| ${columns.join(' | ')} |`,
+    `| ${columns.map(() => '---').join(' | ')} |`,
+    `| ${columns.map((_, index) => `long_unbroken_content_for_column_${index + 1}`).join(' | ')} |`,
+  ].join('\n');
+  await page.setViewportSize({ width: 720, height: 900 });
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'wide-table.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(markdown),
+  });
+  const opener = page.getByRole('button', { name: 'Open table in detail viewer' });
+  const inlineFirst = page.getByRole('columnheader', { name: /^Column 1\b/ }).first();
+  const openerBeforeScroll = (await opener.boundingBox())!;
+  const inlineFirstBox = (await inlineFirst.boundingBox())!;
+  await page.mouse.move(inlineFirstBox.x + 10, inlineFirstBox.y + 10);
+  await page.mouse.wheel(10000, 0);
+  await expect.poll(async () => (await inlineFirst.boundingBox())!.x).toBeLessThan(inlineFirstBox.x - 100);
+  expect((await opener.boundingBox())!.x).toBeCloseTo(openerBeforeScroll.x, 0);
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: 'Table detail viewer' });
+  const viewportBox = (await dialog.locator('.doclume-media-viewer__viewport').boundingBox())!;
+  const first = dialog.getByRole('columnheader', { name: /^Column 1\b/ }).first();
+  const last = dialog.getByRole('columnheader', { name: /^Column 10\b/ });
+  await dialog.getByRole('button', { name: 'Fit content to viewport' }).click();
+  expect((await first.boundingBox())!.x).toBeGreaterThan(viewportBox.x);
+  await page.mouse.move(viewportBox.x + 150, viewportBox.y + 150);
+  await page.mouse.wheel(10000, 0);
+  await expect.poll(async () => {
+    const box = (await last.boundingBox())!;
+    return box.x + box.width;
+  }).toBeLessThanOrEqual(viewportBox.x + viewportBox.width + 1);
+  await page.mouse.wheel(-10000, 0);
+  await expect.poll(async () => (await first.boundingBox())!.x).toBeGreaterThan(viewportBox.x);
+});
+
 test('does not double-divider headings after horizontal rules', async ({ page }) => {
   await page.addInitScript((markdown) => {
     localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
@@ -327,4 +609,60 @@ test('loads the sample document', async ({ page }) => {
   await copyButton.click();
   await expect(copyButton).toHaveText('Copied ✓');
   await expect(reader.locator('article.markdown .mermaid svg')).toHaveCount(2);
+});
+
+test('opens images and tables in the accessible detail viewer', async ({ page }) => {
+  const markdown = `[![Linked image](https://example.test/image.png)](https://example.test/source)\n\n| Name | Details |\n| --- | --- |\n| Alpha | A wide table value that remains selectable |\n\n<table><tr><th>Raw</th></tr><tr><td>HTML</td></tr></table>`;
+  await page.addInitScript((source) => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown: source, name: 'viewer.md' }));
+  }, markdown);
+
+  await page.goto('/');
+  const article = page.locator('article.markdown');
+  const image = article.locator('img').first();
+  await image.click();
+
+  const imageDialog = page.getByRole('dialog', { name: 'Image detail viewer' });
+  await expect(imageDialog).toBeVisible();
+  await expect(imageDialog.getByRole('link', { name: 'Open image link in a new tab' })).toHaveAttribute('href', 'https://example.test/source');
+  await expect(imageDialog.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+f');
+  await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+  await expect(imageDialog.getByRole('button', { name: 'Close detail viewer' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(imageDialog).toHaveCount(0);
+
+  const tableButtons = article.getByRole('button', { name: 'Open table in detail viewer' });
+  await expect(tableButtons).toHaveCount(2);
+  await tableButtons.first().click();
+
+  const tableDialog = page.getByRole('dialog', { name: 'Table detail viewer' });
+  await expect(tableDialog).toBeVisible();
+  await expect(tableDialog.locator('table')).toContainText('Alpha');
+  await tableDialog.getByRole('button', { name: 'Zoom in' }).click();
+  const reset = tableDialog.getByRole('button', { name: 'Reset zoom to 100 percent (currently 125 percent)' });
+  await expect(reset).toHaveText('125%');
+  await reset.click();
+  await expect(tableDialog.getByRole('button', { name: 'Reset zoom to 100 percent' })).toHaveText('100%');
+  await page.keyboard.press('Escape');
+  await expect(tableDialog).toHaveCount(0);
+});
+
+test('opens a rendered Mermaid diagram when the SVG is clicked', async ({ page }) => {
+  await page.addInitScript((source) => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown: source, name: 'diagram.md' }));
+  }, mermaidMarkdown);
+
+  await page.goto('/');
+  const diagram = page.locator('.markdown .mermaid').first();
+  await expect(diagram.locator('svg')).toBeVisible();
+  await diagram.locator('svg').click();
+
+  const dialog = page.getByRole('dialog', { name: 'Diagram detail viewer' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('svg')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 });

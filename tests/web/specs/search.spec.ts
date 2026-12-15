@@ -74,6 +74,31 @@ test('matches across inline markup, code blocks and table cells', async ({ page 
   await expect(status(page)).toHaveText('1 of 1');
 });
 
+test('restores the active Find highlight when a table viewer closes', async ({ page }) => {
+  await find(page, 'lantern');
+  await expect(status(page)).toHaveText('1 of 7');
+  const next = page.getByRole('button', { name: 'Next match' });
+  for (let i = 0; i < 4; i++) await next.click();
+  await expect(status(page)).toHaveText('5 of 7');
+
+  const activeHighlight = () => page.evaluate(() => {
+    const active = CSS.highlights.get('doclume-search-active');
+    const range = active?.values().next().value;
+    return {
+      text: range?.toString(),
+      inTable: Boolean(range?.startContainer.parentElement?.closest('table')),
+    };
+  });
+  await expect.poll(activeHighlight).toEqual({ text: 'lantern', inTable: true });
+
+  await page.getByRole('button', { name: 'Open table in detail viewer' }).click();
+  await page.keyboard.press('Escape');
+  await expect(status(page)).toHaveText('5 of 7');
+  await expect.poll(activeHighlight).toEqual({ text: 'lantern', inTable: true });
+  await next.click();
+  await expect(status(page)).toHaveText('6 of 7');
+});
+
 test('case, whole-word and regex toggles', async ({ page }) => {
   await find(page, 'Lantern');
   await expect(status(page)).toHaveText(`1 of ${LANTERN_HITS}`);
