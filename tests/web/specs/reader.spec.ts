@@ -589,7 +589,13 @@ test('loads the sample document', async ({ page }) => {
   await expect(copyIcon).toBeVisible();
   await expect(copyButton).toBeVisible();
   await expect(languageLabel).toHaveText('typescript');
-  await expect(firstCodeBlock).toHaveScreenshot('reader-sample-code-block.png', {
+
+  await page.evaluate(() => document.fonts.ready);
+  await firstCodeBlock.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await firstCodeBlock.boundingBox())!;
+  // Round the position and size independently so the page offset cannot add a pixel to the crop.
+  await expect(page).toHaveScreenshot('reader-sample-code-block.png', {
+    clip: { x: Math.round(x), y: Math.round(y), width: Math.ceil(width), height: Math.ceil(height) },
     maxDiffPixelRatio: 0.07,
   });
   await page.addStyleTag({ content: 'article.markdown .mermaid { box-sizing: border-box !important; height: 374px !important; overflow: hidden !important; }' });
