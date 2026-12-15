@@ -4,6 +4,7 @@ import {
   SUPPORTED_EXTENSIONS,
   detectDocumentKind,
   renderDocument,
+  destroyMediaViewer,
   type Theme,
   type ThemeId,
   type DocState,
@@ -547,7 +548,10 @@ export function App() {
         bumpRenderVersion();
       });
 
-    return () => ac.abort();
+    return () => {
+      ac.abort();
+      destroyMediaViewer(container);
+    };
   }, [doc.markdown, doc.name, documentKey, theme, renderRetryNonce]);
 
   const find = useFind({

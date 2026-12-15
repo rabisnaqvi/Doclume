@@ -5,6 +5,7 @@
  * scroll-to-hit and mermaid re-resolution. Each app only supplies the find-bar UI.
  */
 import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react';
+import { MEDIA_RESTORED_EVENT } from './media-viewer.js';
 import { MERMAID_RENDERED_EVENT } from './mermaid.js';
 import {
   DEFAULT_FIND_OPTIONS,
@@ -82,7 +83,7 @@ export function findToggleForKey(
 /** Index of the first new hit at or after `anchor`, or a clamped previous index if the anchor is gone. */
 function recoverIndex(anchor: Range | null, root: Element, ranges: Range[], previous: number): number {
   const clamped = Math.min(Math.max(previous, 0), ranges.length - 1);
-  if (!anchor) return 0;
+  if (!anchor) return clamped;
   const container = anchor.startContainer;
   if (container === root || !root.contains(container)) return clamped;
   for (let i = 0; i < ranges.length; i++) {
@@ -188,22 +189,29 @@ export function useFind({
     };
   }, [query, options, enabled, contentKey, rerun, rootRef]);
 
-  /* A lazily rendered diagram replaced its source text: hits inside it must be re-resolved. */
+  /* Re-resolve hits when Mermaid replaces its source or the viewer restores a moved node. */
   useEffect(() => {
     if (!enabled) return;
-    const onRendered = (event: Event): void => {
+    const onContentChanged = (event: Event): void => {
       const root = rootRef.current;
       const node = event.target as Node | null;
       if (!root || !node || !root.contains(node)) return;
       const anchor = anchorRef.current;
-      // The user is navigating to a hit inside this diagram: keep it in view once the layout settles.
-      if (anchor && (anchor.startContainer === node || node.contains(anchor.startContainer))) {
+      if (event.type === MEDIA_RESTORED_EVENT) {
+        // Moving the node collapsed any range inside it to its parent. Recover that match by index.
+        if (anchor?.startContainer.contains(node)) anchorRef.current = null;
+      } else if (anchor && node.contains(anchor.startContainer)) {
+        // Keep the active diagram hit in view once its rendered layout settles.
         scrollRef.current = true;
       }
       bumpRerun();
     };
-    document.addEventListener(MERMAID_RENDERED_EVENT, onRendered);
-    return () => document.removeEventListener(MERMAID_RENDERED_EVENT, onRendered);
+    document.addEventListener(MERMAID_RENDERED_EVENT, onContentChanged);
+    document.addEventListener(MEDIA_RESTORED_EVENT, onContentChanged);
+    return () => {
+      document.removeEventListener(MERMAID_RENDERED_EVENT, onContentChanged);
+      document.removeEventListener(MEDIA_RESTORED_EVENT, onContentChanged);
+    };
   }, [enabled, rootRef, bumpRerun]);
 
   /* Paint highlights, reveal the active hit, update ticks. */

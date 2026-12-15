@@ -3,6 +3,7 @@ import { renderMermaidDiagrams } from './mermaid.js';
 import { enhanceCodeBlocks } from './code-blocks.js';
 import { trackScrollers } from './scroll-affordance.js';
 import { captureTableResizeState, enhanceTableResize } from './table-resize.js';
+import { destroyMediaViewer, enhanceMediaViewer } from './media-viewer.js';
 import { estimateReadingTime } from './stats.js';
 import { stripTemplateTags } from './template.js';
 import type { Theme, DocumentRenderResult, RenderOptions } from './types.js';
@@ -20,11 +21,13 @@ export async function renderDocument(
 
   // Abort can race between the initial guard and DOM mutation.
   if (signal.aborted) return;
+  destroyMediaViewer(container);
   const tableWidths = captureTableResizeState(container);
   container.innerHTML = html;
 
   // DOM enhancement mutates the container as well.
   if (signal.aborted) return;
+  enhanceMediaViewer(container);
   enhanceCodeBlocks(container);
   enhanceTableResize(container, tableWidths);
   trackScrollers(container);
@@ -54,10 +57,12 @@ export async function renderDocument(
 
         // Abort can race inside the math-ready callback too.
         if (signal.aborted) return finish();
+        destroyMediaViewer(container);
         const tableWidths = captureTableResizeState(container);
         container.innerHTML = updated.html;
 
         if (signal.aborted) return finish();
+        enhanceMediaViewer(container);
         enhanceCodeBlocks(container);
         enhanceTableResize(container, tableWidths);
         trackScrollers(container);

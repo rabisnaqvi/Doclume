@@ -1,4 +1,4 @@
-const TABLE_SELECTOR = '.markdown-table-wrap > table';
+const TABLE_SELECTOR = '.markdown-table-wrap:not(.markdown-table-wrap--html) > table';
 const HANDLE_CLASS = 'markdown-table__resize-handle';
 const HIGHLIGHT_CLASS = 'markdown-table__resize-highlight';
 const MIN_COLUMN_WIDTH = 80;
@@ -24,7 +24,10 @@ function getHeaderCells(table: HTMLTableElement): HTMLTableCellElement[] {
 }
 
 function getMeasuredWidth(cell: HTMLTableCellElement): number {
-  const measured = [cell.getBoundingClientRect().width, cell.scrollWidth, cell.clientWidth].find((width) => width > 0);
+  const layoutWidth = cell.currentCSSZoom
+    ? cell.getBoundingClientRect().width / cell.currentCSSZoom
+    : cell.offsetWidth;
+  const measured = [layoutWidth, cell.scrollWidth, cell.clientWidth].find((width) => width > 0);
   return measured ?? MIN_COLUMN_WIDTH;
 }
 
@@ -122,7 +125,7 @@ function attachHandle(table: HTMLTableElement, state: TableSnapshot, cell: HTMLT
     setHandleValue(handle, state.currentWidths[index], totalWidth(state.currentWidths));
   });
 
-  let drag: { pointerId: number; startX: number; startWidth: number; didResize: boolean } | undefined;
+  let drag: { pointerId: number; startX: number; startWidth: number; zoom: number; didResize: boolean } | undefined;
   handle.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || !event.isPrimary || drag) return;
 
@@ -131,6 +134,7 @@ function attachHandle(table: HTMLTableElement, state: TableSnapshot, cell: HTMLT
       pointerId: event.pointerId,
       startX: event.clientX,
       startWidth: state.currentWidths[index],
+      zoom: handle.currentCSSZoom || table.getBoundingClientRect().width / Math.max(1, table.offsetWidth) || 1,
       didResize: false,
     };
     handle.setPointerCapture?.(event.pointerId);
@@ -139,7 +143,7 @@ function attachHandle(table: HTMLTableElement, state: TableSnapshot, cell: HTMLT
 
   handle.addEventListener('pointermove', (event) => {
     if (!drag || drag.pointerId !== event.pointerId) return;
-    const delta = event.clientX - drag.startX;
+    const delta = (event.clientX - drag.startX) / drag.zoom;
     if (resizeColumn(table, state, index, drag.startWidth + delta) && !drag.didResize) {
       highlightColumn(table, index);
       drag.didResize = true;

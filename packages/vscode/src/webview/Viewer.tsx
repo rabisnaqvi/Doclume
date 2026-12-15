@@ -2,6 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useReducer, useRef, useCal
 import {
   THEMES,
   renderDocument,
+  destroyMediaViewer,
   type DocumentKind,
   type ThemeId,
   type WebviewMessage,
@@ -132,7 +133,10 @@ export function Viewer() {
       if (!ac.signal.aborted) bumpRenderVersion();
     });
 
-    return () => ac.abort();
+    return () => {
+      ac.abort();
+      destroyMediaViewer(container);
+    };
   }, [markdown, kind, theme]);
 
   if (!markdown) {

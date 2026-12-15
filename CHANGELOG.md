@@ -10,6 +10,7 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 ## [Unreleased]
 
 ### Added
+- Images, Mermaid diagrams, and Markdown / raw HTML tables can open in a shared accessible detail viewer in the web reader and VS Code preview, with fit-to-view, bounded zoom, pan, scrolling, table resizing, keyboard controls, and focus/scroll restoration.
 - Nunjucks, Jinja and Liquid templates with a markdown body (`.njk`, `.nunjucks`, `.j2`, `.jinja`, `.jinja2`, `.liquid`, including compound names such as `post.md.njk`) open in the web reader and VS Code preview. Template tags are shown, never executed: `{{ … }}` and inline `{% … %}` render as pills, a `{% … %}` on its own line becomes a block marker (or a row, inside a table), `{# … #}` and Liquid comments are hidden, `{% raw %}` bodies render as plain markdown, fenced and indented code is untouched, and tags inside inline code still show as pills (template engines run them there too). Heading attributes such as `{#intro}` are not mistaken for comments. Reading time ignores tags. Plain markdown files render exactly as before. VS Code does not take over the language mode of template files, so existing Nunjucks/Jinja/Liquid extensions keep their highlighting.
 - Markdown tables now support pointer, touch, and keyboard column resizing in the web reader and VS Code preview. A visible grip sits beneath each heading, and the resized column stays highlighted until the next click or tap. Wide tables still scroll horizontally.
 - Scrollable tables, code blocks and display math now fade the edge that has more content, so horizontal overflow is visible without a scrollbar. The fade only appears when content actually overflows and follows scrolling (`scroll-affordance.ts` in `@doclume/core`, shared by the web app and the VS Code preview).
@@ -28,6 +29,10 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 - A Mermaid diagram that fails to render now shows an inline error with the message above its source, instead of silently staying as raw text (web and VS Code).
 
 ### Fixed
+- Detail viewers scroll in both directions with the wheel or trackpad and keep every edge reachable when zoomed. Fit fills the available width for images and preserves readable diagram and table text. Mermaid diagrams retain vector rendering and have a visible Open diagram button.
+- Detail viewers preserve the reader's scroll position and Find highlights on close, keep their shortcuts inside the viewer, and resize zoomed table columns without changing neighboring widths. Authored thumbnails fill the viewer, text links with images still navigate, and raw HTML tables fit inline and support keyboard controls inside the viewer.
+- The Open full table button stays in place while wide tables scroll horizontally.
+- Images open from the table detail viewer and keep their authored zoom after closing.
 - Mermaid diagrams (flowcharts, Gantt charts, and other types that lazy-load shared CSS) sometimes showed as plain text in the VS Code preview while rendering fine on the web. The webview build used root-absolute asset URLs, which VS Code refuses to serve, so the lazy-loaded diagram chunks failed to load. The webview build now uses relative URLs, which also restores the bundled fonts, and the preview's CSP allows inlined `data:` fonts (KaTeX).
 
 ### Security

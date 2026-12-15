@@ -148,6 +148,26 @@ test('renders the viewer content', async ({ page }) => {
   });
 });
 
+test('opens images and tables in the shared detail viewer', async ({ page }) => {
+  const markdown = `![Preview](https://example.test/image.png)\n\n| Name | Value |\n| --- | --- |\n| Alpha | Bravo |`;
+  await page.goto('/');
+  await page.evaluate((source) => window.postMessage({ type: 'update', markdown: source }, '*'), markdown);
+
+  const article = page.locator('article.markdown');
+  await article.locator('img').click();
+  const imageDialog = page.getByRole('dialog', { name: 'Image detail viewer' });
+  await expect(imageDialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(imageDialog).toHaveCount(0);
+
+  await article.getByRole('button', { name: 'Open table in detail viewer' }).click();
+  const tableDialog = page.getByRole('dialog', { name: 'Table detail viewer' });
+  await expect(tableDialog).toBeVisible();
+  await expect(tableDialog.locator('table')).toContainText('Alpha');
+  await page.keyboard.press('Escape');
+  await expect(tableDialog).toHaveCount(0);
+});
+
 test('fades the edge of overflowing blocks only', async ({ page }) => {
   const markdown = readFileSync('tests/fixtures/scroll-affordance.md', 'utf8');
   await page.addInitScript((md) => {

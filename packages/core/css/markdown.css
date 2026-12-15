@@ -166,7 +166,8 @@
 }
 
 /* Raw HTML tables (e.g. README theme grid) — stay within reader width */
-.markdown > table {
+.markdown > table,
+.markdown-table-wrap--html table {
   width: 100%;
   max-width: 100%;
   table-layout: fixed;
@@ -178,14 +179,17 @@
 }
 
 .markdown > table td,
-.markdown > table th {
+.markdown > table th,
+.markdown-table-wrap--html table td,
+.markdown-table-wrap--html table th {
   padding: 10px 12px;
   vertical-align: top;
   text-align: center;
   overflow-wrap: anywhere;
 }
 
-.markdown > table img {
+.markdown > table img,
+.markdown-table-wrap--html table img {
   max-width: 100%;
   width: auto;
   height: auto;
@@ -193,8 +197,45 @@
   display: block;
 }
 
-.markdown > table a {
+.markdown > table a,
+.markdown-table-wrap--html table a {
   display: block;
+}
+
+.markdown-table__expand,
+.mermaid__expand {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  color: var(--muted);
+  cursor: pointer;
+  display: block;
+  font: 600 0.75rem/1.2 var(--ui-font);
+  margin: 8px 0 0 auto;
+  padding: 5px 10px;
+}
+
+.markdown-table-wrap:has(+ .markdown-table__expand) {
+  margin-bottom: 0;
+}
+
+.markdown-table__expand {
+  margin-bottom: var(--paragraph-spacing);
+}
+
+.markdown-table__expand:hover,
+.markdown-table__expand:focus-visible,
+.mermaid__expand:hover,
+.mermaid__expand:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.markdown-table__expand:focus-visible,
+.mermaid__expand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .markdown thead { border-bottom: 1.5px solid var(--text); }
@@ -1012,6 +1053,24 @@ html[data-theme='console'] .markdown img {
   max-width: 100%;
 }
 
+.markdown [data-doclume-viewer-trigger='image']:not([data-viewer-open]),
+.markdown .mermaid[data-doclume-viewer-trigger='diagram']:not([data-viewer-open]) {
+  cursor: zoom-in;
+}
+
+.markdown .mermaid[data-doclume-viewer-trigger='diagram']:not([data-viewer-open]):hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.mermaid__expand {
+  margin-top: 1.4em;
+}
+
+.markdown .mermaid__expand + .mermaid {
+  margin-top: 8px;
+}
+
 .markdown .mermaid__error {
   text-align: left;
   margin: 0 0 0.8em;
@@ -1040,6 +1099,209 @@ html[data-theme='console'] .markdown img {
   display: block;
   margin: 0 auto;
   background: transparent;
+}
+
+/* Detail viewer — the rendered node itself moves into this overlay, so these
+   rules intentionally do not depend on the node still being inside .markdown. */
+.doclume-media-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  color: var(--text);
+  font-family: var(--ui-font);
+}
+
+.doclume-media-viewer__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: color-mix(in oklab, var(--bg) 94%, var(--surface) 6%);
+}
+
+.doclume-media-viewer__toolbar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--surface);
+}
+
+.doclume-media-viewer__toolbar button,
+.doclume-media-viewer__link {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 0.78rem/1 var(--ui-font);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.doclume-media-viewer__toolbar button:hover,
+.doclume-media-viewer__toolbar button:focus-visible,
+.doclume-media-viewer__link:hover,
+.doclume-media-viewer__link:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.doclume-media-viewer__toolbar button:focus-visible,
+.doclume-media-viewer__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.doclume-media-viewer__close {
+  font-size: 1.25rem !important;
+  margin-inline-end: auto;
+}
+
+.doclume-media-viewer__viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+  outline: none;
+  overscroll-behavior: contain;
+}
+
+.doclume-media-viewer__stage {
+  display: flex;
+  align-items: safe center;
+  justify-content: safe center;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+.doclume-media-viewer__stage > img,
+.doclume-media-viewer__stage > a,
+.doclume-media-viewer__stage > .mermaid {
+  flex: 0 0 auto;
+  max-width: none;
+  margin: 0;
+  touch-action: none;
+}
+
+.doclume-media-viewer__stage > a {
+  display: block;
+}
+
+.doclume-media-viewer__stage.markdown > img[data-viewer-open],
+.doclume-media-viewer__stage.markdown > a[data-viewer-open] img {
+  display: block;
+  /* Fit uses the natural image width, even when the reader has inline sizing. */
+  max-width: none !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0;
+  border: 0;
+}
+
+.doclume-media-viewer__stage > .mermaid {
+  width: max-content;
+  max-width: none;
+  overflow: visible;
+  padding: 0;
+  background: #ffffff;
+  border: 0;
+  border-radius: 8px;
+  text-align: center;
+  cursor: grab;
+}
+
+.doclume-media-viewer__stage > .mermaid:active {
+  cursor: grabbing;
+}
+
+.doclume-media-viewer__stage > .mermaid svg {
+  display: block;
+  width: var(--doclume-diagram-width, auto);
+  /* Mermaid sets an inline maximum width for the reader. */
+  max-width: none !important;
+  height: auto;
+  margin: 0;
+}
+
+.doclume-media-viewer .markdown-table-wrap {
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: var(--doclume-table-fit-width, 0px);
+  max-width: none;
+  margin: 0;
+  overflow: visible;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+.doclume-media-viewer .markdown-table-wrap table {
+  max-width: none;
+  margin: 0;
+}
+
+.doclume-media-viewer .markdown-table-wrap--html table {
+  width: max-content;
+  table-layout: auto;
+}
+
+.doclume-media-viewer .markdown-table__expand {
+  display: none;
+}
+
+.doclume-media-viewer__status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  max-width: min(440px, calc(100% - 48px));
+  padding: 10px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+@media (max-width: 560px) {
+  .doclume-media-viewer__toolbar {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+
+  .doclume-media-viewer__toolbar button,
+  .doclume-media-viewer__link {
+    min-width: 30px;
+    padding-inline: 7px;
+  }
+
+  .doclume-media-viewer__viewport {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doclume-media-viewer *,
+  .doclume-media-viewer *::before,
+  .doclume-media-viewer *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
 }
 
 /* =========================================================================
