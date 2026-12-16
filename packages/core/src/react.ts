@@ -24,6 +24,8 @@ import {
   type FindTick,
 } from './search.js';
 
+export { ClearSearchButton } from './clear-search-button.js';
+
 const DEBOUNCE_MS = 150;
 
 export interface UseFindOptions {

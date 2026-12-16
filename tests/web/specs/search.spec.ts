@@ -177,6 +177,23 @@ test('opens a collapsed <details> around the active hit and restores it on clear
   await expect(details).not.toHaveAttribute('open', '');
 });
 
+test('clearing an unfocused search restores focus and keeps options', async ({ page }) => {
+  const clear = page.getByRole('button', { name: 'Clear search' });
+  const matchCase = page.getByRole('button', { name: /Match case/ });
+  await matchCase.click();
+  await find(page, 'lantern');
+  await expect(status(page)).toHaveText('1 of 6');
+  await searchInput(page).blur();
+  await clear.click();
+
+  await expect(searchInput(page)).toHaveValue('');
+  await expect(searchInput(page)).toBeFocused();
+  await expect(clear).toBeHidden();
+  await expect(status(page)).toBeEmpty();
+  await expect.poll(() => highlightCount(page)).toBe(0);
+  await expect(matchCase).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('Escape clears the query and the highlights', async ({ page }) => {
   await find(page, 'lantern');
   await expect(status(page)).toHaveText(`1 of ${LANTERN_HITS}`);
@@ -212,8 +229,28 @@ test('find-bar visual', async ({ page }) => {
   await expect(page.locator('.search')).toHaveScreenshot('find-bar.png', { maxDiffPixelRatio: 0.05 });
 });
 
+test('the query stays readable when Clear search appears in a narrow window', async ({ page }) => {
+  await page.setViewportSize({ width: 675, height: 900 });
+  await page.getByRole('button', { name: 'Find in document' }).click();
+  await find(page, 'lantern');
+  await expect(status(page)).toHaveText(`1 of ${LANTERN_HITS}`);
+  await expect(page.getByRole('button', { name: 'Clear search' })).toBeVisible();
+  const input = searchInput(page);
+  expect(await input.evaluate((field) => field.scrollWidth <= field.clientWidth)).toBe(true);
+});
+
 test.describe('mobile', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('tapping Clear search leaves the mobile panel open', async ({ page }) => {
+    await page.getByRole('button', { name: 'Find in document' }).tap();
+    await find(page, 'lantern');
+    await expect(status(page)).toHaveText(`1 of ${LANTERN_HITS}`);
+    await page.getByRole('button', { name: 'Clear search' }).tap();
+    await expect(searchInput(page)).toHaveValue('');
+    await expect(searchInput(page)).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Close search' })).toBeVisible();
+  });
 
   test('toggles wrap beneath the field in the search panel', async ({ page }) => {
     await page.getByRole('button', { name: 'Find in document' }).click();

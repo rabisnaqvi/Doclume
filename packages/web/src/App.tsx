@@ -11,7 +11,7 @@ import {
   type Prefs,
   type DocumentRenderResult,
 } from '@doclume/core';
-import { FIND_TOGGLES, findToggleForKey, useFind, type FindApi } from '@doclume/core/react';
+import { ClearSearchButton, FIND_TOGGLES, findToggleForKey, useFind, type FindApi } from '@doclume/core/react';
 import '@doclume/core/css/themes.css';
 import '@doclume/core/css/markdown.css';
 import { DocumentShell } from './components/DocumentShell.js';
@@ -163,7 +163,7 @@ function useMediaQuery(query: string): boolean {
   return matches;
 }
 
-const MOBILE_SEARCH_MQ = '(max-width: 640px)';
+const MOBILE_SEARCH_MQ = '(max-width: 768px)';
 /** Same breakpoint as `.sidebar { position: static }` in app.css */
 const STACKED_TOC_MQ = '(max-width: 820px)';
 
@@ -282,6 +282,7 @@ function Topbar({
                 }
               }}
             />
+            <ClearSearchButton find={find} inputRef={searchRef} />
             <span className="search__count" role="status" aria-live="polite">{find.status}</span>
             <button className="search__nav" onClick={find.prev} disabled={!find.count} aria-label="Previous match" title="Previous (⇧⏎)">
               <Icon name="arrowUp" size={12} />

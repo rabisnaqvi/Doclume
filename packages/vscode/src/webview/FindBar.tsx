@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { FIND_TOGGLES, findToggleForKey, type FindApi } from '@doclume/core/react';
+import { ClearSearchButton, FIND_TOGGLES, findToggleForKey, type FindApi } from '@doclume/core/react';
 
 interface FindBarProps {
   find: FindApi;
@@ -47,6 +47,7 @@ export function FindBar({ find, onClose, focusNonce }: FindBarProps) {
           }
         }}
       />
+      <ClearSearchButton find={find} inputRef={inputRef} />
       <span className="vsc-find__toggles" role="group" aria-label="Search options">
         {FIND_TOGGLES.map((t) => (
           <button

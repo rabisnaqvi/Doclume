@@ -282,6 +282,7 @@ a.btn:hover { border-bottom: none; }
   color: var(--text);
   min-width: 0;
 }
+.search__input::-webkit-search-cancel-button { display: none; }
 .search__input::placeholder { color: var(--muted-soft); }
 
 .search__count {
@@ -1148,7 +1149,7 @@ body.is-focus .focus-exit:hover { opacity: 1; }
 }
 
 /* Same breakpoint as MOBILE_SEARCH_MQ in App.tsx — find field full width below chrome */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .search { flex-wrap: wrap; height: auto; min-height: 32px; padding-block: 4px; row-gap: 4px; }
   .search__input { flex: 1 1 120px; }
   .search__toggles { order: 10; flex: 1 0 100%; margin-left: 0; padding-left: 0; border-left: 0; padding-top: 4px; border-top: 1px solid var(--border); }
