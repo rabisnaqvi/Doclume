@@ -2,8 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": "./src",
-    "noEmit": true,
-    "jsx": "preserve"
+    "noEmit": true
   },
   "include": ["src"]
 }

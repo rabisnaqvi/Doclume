@@ -72,6 +72,22 @@ test('counts and highlights hits, Enter / Shift+Enter navigate', async ({ page }
   await expect(status(page)).toHaveText(`${LANTERN_HITS} of ${LANTERN_HITS}`);
 });
 
+test('clearing with the keyboard keeps Find open and ready for another query', async ({ page }) => {
+  await page.keyboard.press('ControlOrMeta+f');
+  await input(page).fill('lantern');
+  await expect(status(page)).toHaveText(`1 of ${LANTERN_HITS}`);
+  await input(page).press('Tab');
+  const clear = page.getByRole('button', { name: 'Clear search' });
+  await expect(clear).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect(input(page)).toBeFocused();
+  await expect(input(page)).toHaveValue('');
+  await expect(clear).toBeHidden();
+  await expect(status(page)).toBeEmpty();
+  await expect.poll(() => highlightCount(page)).toBe(0);
+});
+
 test('Escape closes the bar and clears highlights; reopening restores the query', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+f');
   await input(page).fill('lantern');

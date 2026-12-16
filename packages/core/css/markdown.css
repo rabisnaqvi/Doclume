@@ -1560,6 +1560,22 @@ html[data-theme='contrast'] .markdown .mermaid {
 }
 
 
+.doclume-search-clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.doclume-search-clear:hover { color: var(--text); background: var(--surface-2); }
+.doclume-search-clear:focus-visible { outline: 2px solid var(--accent); }
+
 /* Search highlights — CSS Custom Highlight API (see packages/core/src/search.ts).
    Ranges are painted without touching the DOM, so they also cover mermaid SVG text. */
 ::highlight(doclume-search) {
