@@ -3,6 +3,7 @@
    ========================================================================= */
 
 @import 'katex/dist/katex.min.css';
+@import './find.css';
 
 .markdown {
   color: var(--text);
@@ -21,6 +22,8 @@
   scroll-margin-top: 80px;
   margin: 2em 0 0.55em;
 }
+
+.markdown :is(h1, h2, h3) { text-wrap: balance; }
 
 .markdown h1 {
   font-size: clamp(2.1rem, 4vw, 2.7rem);
@@ -90,7 +93,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--admonition-accent);
+  color: color-mix(in oklab, var(--admonition-accent) 32%, var(--text));
 }
 
 .markdown .admonition__icon {
@@ -101,7 +104,6 @@
   justify-content: center;
   border-radius: 999px;
   background: color-mix(in oklab, var(--admonition-accent) 16%, transparent);
-  color: var(--admonition-accent);
   font-size: 0.95rem;
   line-height: 1;
   flex-shrink: 0;
@@ -205,15 +207,16 @@
 .markdown-table__expand,
 .mermaid__expand {
   appearance: none;
-  background: transparent;
-  border: 1px solid var(--border-soft);
-  border-radius: 999px;
-  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  color: var(--accent);
   cursor: pointer;
   display: block;
   font: 600 0.75rem/1.2 var(--ui-font);
   margin: 8px 0 0 auto;
-  padding: 5px 10px;
+  min-height: var(--control-size);
+  padding: 7px 12px;
 }
 
 .markdown-table-wrap:has(+ .markdown-table__expand) {
@@ -229,13 +232,7 @@
 .mermaid__expand:hover,
 .mermaid__expand:focus-visible {
   border-color: var(--accent);
-  color: var(--accent);
-}
-
-.markdown-table__expand:focus-visible,
-.mermaid__expand:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  background: var(--accent-soft);
 }
 
 .markdown thead { border-bottom: 1.5px solid var(--text); }
@@ -266,7 +263,7 @@
   appearance: none;
   background: transparent;
   border: 0;
-  border-radius: 12px;
+  border-radius: 5px;
   color: var(--muted);
   cursor: col-resize;
   display: grid;
@@ -275,41 +272,37 @@
   padding: 0;
   place-items: center;
   touch-action: none;
-  width: 32px;
+  width: var(--control-size);
 }
 
 .markdown-table__resize-handle::after {
   background: var(--surface-2);
-  border: 1px solid currentColor;
   border-radius: inherit;
   box-sizing: border-box;
   content: '↔' / '';
   display: grid;
-  font: normal 16px/1 var(--ui-font);
-  height: 19px;
+  font: normal 18px/1 var(--ui-font);
+  height: 20px;
   place-items: center;
-  width: 30px;
+  width: 28px;
 }
 
-.markdown-table__resize-handle:hover,
-.markdown-table__resize-handle:focus-visible,
-.markdown-table__resize-highlight .markdown-table__resize-handle {
-  color: var(--accent);
+html[data-theme='contrast'] .markdown-table__resize-handle::after {
+  border: 1px solid currentColor;
+}
+
+.markdown-table__resize-handle:is(:hover, :focus-visible)::after,
+.markdown-table__resize-highlight .markdown-table__resize-handle::after {
+  color: var(--accent-contrast);
+  background: var(--accent);
 }
 
 .markdown-table__resize-handle:focus-visible {
-  outline: 2px solid var(--accent);
+  outline-offset: -1px;
 }
 
 .markdown-table__resize-highlight {
   background: linear-gradient(var(--accent), var(--accent)) right 4px center / 1px 100% no-repeat var(--accent-soft);
-}
-
-@media (pointer: coarse) {
-  .markdown-table__resize-handle {
-    height: 44px;
-    width: 44px;
-  }
 }
 
 .markdown img {
@@ -367,6 +360,8 @@
 .markdown .code-block__label {
   flex: 1 1 auto;
   min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: var(--muted);
   text-transform: none;
   letter-spacing: normal;
@@ -382,10 +377,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 2rem;
+  min-height: var(--control-size);
   padding: 0.38rem 0.72rem;
   border: 1px solid var(--border-soft);
-  border-radius: 999px;
+  border-radius: var(--control-radius);
   background: color-mix(in oklab, var(--surface) 92%, transparent);
   color: var(--text-soft);
   cursor: pointer;
@@ -413,11 +408,6 @@
   color: var(--text);
   border-color: var(--accent);
   background: color-mix(in oklab, var(--accent) 12%, var(--surface));
-}
-
-.markdown .code-block__copy:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .markdown pre code {
@@ -470,10 +460,10 @@ html[data-theme='lamplight'] .markdown h1 {
 
 html[data-theme='library'] .markdown h1 + p::first-letter,
 html[data-theme='lamplight'] .markdown h1 + p::first-letter {
-  initial-letter: 2.5;
-  -webkit-initial-letter: 2.5;
+  initial-letter: 2;
+  -webkit-initial-letter: 2;
   font-weight: 600;
-  margin-right: 0.08em;
+  margin-right: 0.14em;
   color: var(--accent);
   font-style: normal;
 }
@@ -486,7 +476,7 @@ html[data-theme='lamplight'] .markdown h2 {
   padding-top: 0;
   text-align: left;
   letter-spacing: -0.01em;
-  margin-top: 2.4em;
+  margin-top: 1.9em;
   position: relative;
 }
 
@@ -902,7 +892,8 @@ html[data-theme='console'] .markdown img {
   border-bottom: 2px solid var(--border);
   border-radius: 4px;
   color: var(--text-soft);
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   line-height: 1.5;
 }
 
@@ -1017,9 +1008,7 @@ html[data-theme='console'] .markdown img {
   padding: 0.4em 0;
 }
 
-.markdown .math-inline { display: inline; }
-
-.markdown table[data-table-resized] .math-inline {
+.markdown .math-inline {
   display: inline-block;
   max-width: 100%;
   overflow-x: auto;
@@ -1075,8 +1064,8 @@ html[data-theme='console'] .markdown img {
   text-align: left;
   margin: 0 0 0.8em;
   padding: 0.6em 0.9em;
-  border-left: 3px solid #d73a49;
-  background: color-mix(in oklab, #d73a49 12%, transparent);
+  border-left: 3px solid var(--error);
+  background: color-mix(in oklab, var(--error) 12%, transparent);
 }
 
 .markdown .mermaid__error-message,
@@ -1124,6 +1113,7 @@ html[data-theme='console'] .markdown img {
   position: relative;
   z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-height: 52px;
@@ -1142,7 +1132,7 @@ html[data-theme='console'] .markdown img {
   min-height: 34px;
   padding: 5px 10px;
   border: 1px solid var(--border-soft);
-  border-radius: 6px;
+  border-radius: var(--control-radius);
   background: var(--surface-2);
   color: var(--text);
   font: 600 0.78rem/1 var(--ui-font);
@@ -1158,12 +1148,6 @@ html[data-theme='console'] .markdown img {
   color: var(--accent);
 }
 
-.doclume-media-viewer__toolbar button:focus-visible,
-.doclume-media-viewer__link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .doclume-media-viewer__close {
   font-size: 1.25rem !important;
   margin-inline-end: auto;
@@ -1176,8 +1160,11 @@ html[data-theme='console'] .markdown img {
   min-height: 0;
   overflow: auto;
   padding: 24px;
-  outline: none;
   overscroll-behavior: contain;
+}
+
+.doclume-media-viewer__viewport:focus-visible {
+  outline-offset: -2px;
 }
 
 .doclume-media-viewer__stage {
@@ -1294,7 +1281,23 @@ html[data-theme='console'] .markdown img {
   }
 }
 
+@media (pointer: coarse) {
+  .markdown-table__expand,
+  .mermaid__expand,
+  .markdown .code-block__copy {
+    min-height: 44px;
+  }
+
+  .markdown-table__resize-handle {
+    height: 44px;
+    width: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .markdown *,
+  .markdown *::before,
+  .markdown *::after,
   .doclume-media-viewer *,
   .doclume-media-viewer *::before,
   .doclume-media-viewer *::after {
@@ -1560,32 +1563,17 @@ html[data-theme='contrast'] .markdown .mermaid {
 }
 
 
-.doclume-search-clear {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.doclume-search-clear:hover { color: var(--text); background: var(--surface-2); }
-.doclume-search-clear:focus-visible { outline: 2px solid var(--accent); }
-
 /* Search highlights — CSS Custom Highlight API (see packages/core/src/search.ts).
    Ranges are painted without touching the DOM, so they also cover mermaid SVG text. */
 ::highlight(doclume-search) {
   background-color: var(--search-hit-bg);
-  color: inherit;
+  color: var(--search-hit-fg, var(--text));
 }
 
 ::highlight(doclume-search-active) {
   background-color: var(--search-hit-active-bg);
   color: var(--search-hit-active-fg);
+  text-decoration: underline;
 }
 
 /* Scroll affordance: fade the edge(s) of a horizontal scroller that still has
@@ -1595,6 +1583,7 @@ html[data-theme='contrast'] .markdown .mermaid {
 .markdown .markdown-table-wrap,
 .markdown .code-block__scroll,
 .markdown .math-block,
+.markdown .math-inline,
 .markdown .mermaid {
   --scroll-fade-size: 24px;
   --scroll-fade-l: 0px;

@@ -24,6 +24,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm check:ui
 
   core:
     runs-on: ubuntu-latest
@@ -62,6 +63,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:web
+      - run: pnpm test:gallery
 
   vscode:
     # Playwright has no browser build for ubuntu-latest (26.04) yet.

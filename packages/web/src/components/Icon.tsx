@@ -6,8 +6,6 @@ const iconPaths: Record<string, ReactNode> = {
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
   focus: <><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><circle cx="12" cy="12" r="3" /></>,
   check: <path d="m4 12 5 5L20 6" />,
-  arrowUp: <path d="m6 14 6-6 6 6" />,
-  arrowDown: <path d="m6 10 6 6 6-6" />,
   close: <><path d="M6 6 18 18" /><path d="m18 6-12 12" /></>,
   book: <><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2Z" /><path d="M4 19a2 2 0 0 1 2-2h12" /></>,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,

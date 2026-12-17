@@ -16,6 +16,7 @@ interface ViewerTarget {
   item: HTMLElement;
   placeholder: Comment;
   kind: ViewerKind;
+  originalScrollLeft: number;
   originalZoom: string;
   originalZoomPriority: string;
 }
@@ -56,7 +57,6 @@ function createTableExpandButton(document: Document): HTMLButtonElement {
   button.className = TABLE_EXPAND_CLASS;
   button.setAttribute(TRIGGER_ATTRIBUTE, 'table');
   button.setAttribute('aria-haspopup', 'dialog');
-  button.setAttribute('aria-label', 'Open table in detail viewer');
   button.textContent = 'Open full table';
   return button;
 }
@@ -104,12 +104,7 @@ function prepareTriggers(container: Element): void {
     button.className = DIAGRAM_EXPAND_CLASS;
     button.setAttribute(TRIGGER_ATTRIBUTE, 'diagram');
     button.setAttribute('aria-haspopup', 'dialog');
-    button.setAttribute('aria-label', 'Open diagram in detail viewer');
-
-    const label = container.ownerDocument.createElement('span');
-    label.setAttribute('aria-hidden', 'true');
-    label.textContent = 'Open diagram';
-    button.append(label);
+    button.textContent = 'Open diagram';
     diagram.before(button);
   });
 }
@@ -192,15 +187,15 @@ class MediaViewerController {
       : opener;
     this.restoreScrollY = this.document.defaultView?.scrollY ?? 0;
     const placeholder = this.document.createComment('Doclume detail viewer placeholder');
-    item.replaceWith(placeholder);
-
     this.target = {
       item,
       placeholder,
       kind,
+      originalScrollLeft: item.scrollLeft,
       originalZoom: item.style.getPropertyValue('zoom'),
       originalZoomPriority: item.style.getPropertyPriority('zoom'),
     };
+    item.replaceWith(placeholder);
     this.zoom = 1;
     this.lockDocumentScroll();
     this.createOverlay(kind, item);
@@ -248,7 +243,7 @@ class MediaViewerController {
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       link.textContent = 'Open link';
-      link.setAttribute('aria-label', 'Open image link in a new tab');
+      link.setAttribute('aria-label', 'Open link in a new tab');
       toolbar.append(link);
     }
 
@@ -270,6 +265,8 @@ class MediaViewerController {
 
     const viewport = this.document.createElement('div');
     viewport.className = 'doclume-media-viewer__viewport';
+    viewport.setAttribute('role', 'group');
+    viewport.setAttribute('aria-label', 'Detail view');
     viewport.tabIndex = 0;
     viewport.addEventListener('wheel', this.handleWheel, { passive: false });
     viewport.addEventListener('pointerdown', this.handlePointerDown);
@@ -404,12 +401,9 @@ class MediaViewerController {
     if (!this.target) return;
     this.target.item.style.setProperty('zoom', String(this.zoom));
     if (this.zoomLabel) {
-      const percent = Math.round(this.zoom * 100);
-      this.zoomLabel.textContent = `${percent}%`;
-      this.zoomLabel.setAttribute(
-        'aria-label',
-        percent === 100 ? 'Reset zoom to 100 percent' : `Reset zoom to 100 percent (currently ${percent} percent)`,
-      );
+      const percent = `${Math.round(this.zoom * 100)}%`;
+      this.zoomLabel.textContent = percent;
+      this.zoomLabel.setAttribute('aria-label', `${percent} — Reset zoom to 100 percent`);
     }
   }
 
@@ -567,6 +561,7 @@ class MediaViewerController {
     this.zoomLabel = null;
     this.status = null;
     this.unlockDocumentScroll();
+    target.item.scrollLeft = target.originalScrollLeft;
     this.target = null;
     this.pointers.clear();
     this.drag = null;

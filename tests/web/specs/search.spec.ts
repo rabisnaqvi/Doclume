@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const markdown = readFileSync('tests/fixtures/search.md', 'utf8');
@@ -91,7 +92,7 @@ test('restores the active Find highlight when a table viewer closes', async ({ p
   });
   await expect.poll(activeHighlight).toEqual({ text: 'lantern', inTable: true });
 
-  await page.getByRole('button', { name: 'Open table in detail viewer' }).click();
+  await page.getByRole('button', { name: 'Open full table' }).click();
   await page.keyboard.press('Escape');
   await expect(status(page)).toHaveText('5 of 7');
   await expect.poll(activeHighlight).toEqual({ text: 'lantern', inTable: true });
@@ -125,10 +126,14 @@ test('Alt shortcuts toggle options while the field is focused', async ({ page })
 });
 
 test('an invalid regex shows an error state instead of hits', async ({ page }) => {
+  await page.getByTitle('Change theme').click();
+  await page.getByRole('menuitemradio', { name: /Library/ }).click();
   await page.getByRole('button', { name: /regular expression/ }).click();
   await find(page, '(');
   await expect(status(page)).toHaveText('Invalid pattern');
-  await expect(page.locator('.search')).toHaveClass(/search--error/);
+  await expect(searchInput(page)).toHaveAttribute('aria-invalid', 'true');
+  const report = await new AxeBuilder({ page }).include('[role="search"]').withRules(['color-contrast']).analyze();
+  expect(report.violations).toEqual([]);
   expect(await highlightCount(page)).toBe(0);
 });
 
@@ -249,7 +254,8 @@ test.describe('mobile', () => {
     await page.getByRole('button', { name: 'Clear search' }).tap();
     await expect(searchInput(page)).toHaveValue('');
     await expect(searchInput(page)).toBeFocused();
-    await expect(page.getByRole('button', { name: 'Close search' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close search' }).tap();
+    await expect(page.getByRole('button', { name: 'Find in document' })).toBeFocused();
   });
 
   test('toggles wrap beneath the field in the search panel', async ({ page }) => {
@@ -263,4 +269,18 @@ test.describe('mobile', () => {
     const toggleBox = await toggle.boundingBox();
     expect(toggleBox!.y).toBeGreaterThan(inputBox!.y + inputBox!.height - 2);
   });
+});
+
+test('keeps the active match below Find when searching in landscape', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 400 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.keyboard.press('ControlOrMeta+f');
+  await find(page, 'Filler paragraph 15');
+  await expect(status(page)).toHaveText('1 of 1');
+  await searchInput(page).press('Enter');
+
+  const match = page.getByText(/^Filler paragraph 15/);
+  await expect(match).toBeInViewport({ ratio: 1 });
+  const bottom = await page.getByRole('banner').evaluate((el) => el.getBoundingClientRect().bottom);
+  expect(await match.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(bottom);
 });

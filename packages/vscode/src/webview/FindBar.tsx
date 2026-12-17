@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ClearSearchButton, FIND_TOGGLES, findToggleForKey, type FindApi } from '@doclume/core/react';
+import { FindControls, type FindApi } from '@doclume/core/react';
 
 interface FindBarProps {
   find: FindApi;
@@ -17,59 +17,15 @@ export function FindBar({ find, onClose, focusNonce }: FindBarProps) {
   }, [focusNonce]);
 
   return (
-    <div className={`vsc-find${find.error ? ' vsc-find--error' : ''}`} role="search" aria-label="Find in preview">
-      <input
-        ref={inputRef}
-        className="vsc-find__input"
+    <div className="vsc-find search" role="search" aria-label="Find in preview">
+      <FindControls
+        find={find}
+        inputRef={inputRef}
+        label="Find in preview"
         type="text"
-        placeholder="Find"
-        aria-label="Find in preview"
-        aria-invalid={find.error ? true : undefined}
-        spellCheck={false}
-        autoComplete="off"
-        value={find.query}
-        onChange={(e) => find.setQuery(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            if (e.shiftKey) find.prev();
-            else find.next();
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            onClose();
-          } else {
-            const option = findToggleForKey(e.nativeEvent);
-            if (option) {
-              e.preventDefault();
-              find.toggle(option);
-            }
-          }
-        }}
+        onClose={onClose}
+        onEscape={onClose}
       />
-      <ClearSearchButton find={find} inputRef={inputRef} />
-      <span className="vsc-find__toggles" role="group" aria-label="Search options">
-        {FIND_TOGGLES.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            className="vsc-find__btn vsc-find__toggle"
-            aria-pressed={find.options[t.key]}
-            aria-label={t.title}
-            title={t.title}
-            onClick={() => {
-              find.toggle(t.key);
-              inputRef.current?.focus();
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
-      </span>
-      <span className="vsc-find__status" role="status" aria-live="polite">{find.status}</span>
-      <button type="button" className="vsc-find__btn" onClick={find.prev} disabled={!find.count} aria-label="Previous Match (Shift+Enter)" title="Previous Match (Shift+Enter)">↑</button>
-      <button type="button" className="vsc-find__btn" onClick={find.next} disabled={!find.count} aria-label="Next Match (Enter)" title="Next Match (Enter)">↓</button>
-      <button type="button" className="vsc-find__btn" onClick={onClose} aria-label="Close (Escape)" title="Close (Escape)">✕</button>
     </div>
   );
 }

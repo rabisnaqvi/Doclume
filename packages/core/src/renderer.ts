@@ -8,6 +8,21 @@ import { estimateReadingTime } from './stats.js';
 import { stripTemplateTags } from './template.js';
 import type { Theme, DocumentRenderResult, RenderOptions } from './types.js';
 
+function labelTasks(container: Element): void {
+  const tasks = container.querySelectorAll<HTMLInputElement>(
+    ':is(li, li > p) > input[type="checkbox"]:disabled:first-child:not([aria-label], [aria-labelledby])',
+  );
+  for (const task of tasks) {
+    if (task.labels?.length) continue;
+    let text = '';
+    for (let node = task.nextSibling; node; node = node.nextSibling) {
+      if (node instanceof Element && node.matches('ol, ul')) break;
+      text += node.textContent;
+    }
+    task.setAttribute('aria-label', text.trim() || 'Task');
+  }
+}
+
 export async function renderDocument(
   container: Element,
   markdown: string,
@@ -19,19 +34,22 @@ export async function renderDocument(
 
   const { html } = renderMarkdownWithMeta(markdown, options);
 
-  // Abort can race between the initial guard and DOM mutation.
-  if (signal.aborted) return;
-  destroyMediaViewer(container);
-  const tableWidths = captureTableResizeState(container);
-  container.innerHTML = html;
+  function applyDocument(content: string) {
+    if (signal.aborted) return;
+    destroyMediaViewer(container);
+    const tableWidths = captureTableResizeState(container);
+    container.innerHTML = content;
+    if (signal.aborted) return;
+    labelTasks(container);
+    enhanceMediaViewer(container);
+    enhanceCodeBlocks(container);
+    enhanceTableResize(container, tableWidths);
+    trackScrollers(container);
+    return extractToc(container);
+  }
 
-  // DOM enhancement mutates the container as well.
-  if (signal.aborted) return;
-  enhanceMediaViewer(container);
-  enhanceCodeBlocks(container);
-  enhanceTableResize(container, tableWidths);
-  trackScrollers(container);
-  let toc = extractToc(container);
+  let toc = applyDocument(html);
+  if (!toc) return;
 
   const view = container.ownerDocument?.defaultView ?? (typeof window !== 'undefined' ? window : undefined);
 
@@ -55,19 +73,7 @@ export async function renderDocument(
 
         const updated = renderMarkdownWithMeta(markdown, options);
 
-        // Abort can race inside the math-ready callback too.
-        if (signal.aborted) return finish();
-        destroyMediaViewer(container);
-        const tableWidths = captureTableResizeState(container);
-        container.innerHTML = updated.html;
-
-        if (signal.aborted) return finish();
-        enhanceMediaViewer(container);
-        enhanceCodeBlocks(container);
-        enhanceTableResize(container, tableWidths);
-        trackScrollers(container);
-        toc = extractToc(container);
-
+        toc = applyDocument(updated.html) ?? toc;
         finish();
       };
 

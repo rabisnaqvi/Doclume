@@ -19,6 +19,11 @@ Keep `caveman` and `using-superpowers` active by default.
 - Do not fork rendering logic into app layers.
 - If shared rendering changes, update core first.
 
+## UI work
+- Use Impeccable for every UI change. Read PRODUCT.md and DESIGN.md first. Audit and critique rendered states before editing, then polish and recheck in both readers.
+- Compare all five themes in the development gallery. Run `pnpm check:ui` and `pnpm test:gallery` alongside the affected host suites. Inspect visual differences before accepting snapshots.
+- Keep semantic values in core. Document intentional exceptions in DESIGN.md.
+
 ## Change hygiene
 - Add user-visible or shipped changes to `CHANGELOG.md` under `## [Unreleased]`.
 - Development-only / internal tooling changes do not need a changelog entry unless the user explicitly asks for one.

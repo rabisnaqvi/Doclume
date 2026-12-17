@@ -10,7 +10,7 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 ## [Unreleased]
 
 ### Added
-- Clear the current search in the web reader or VS Code preview with the circled ×. The field stays focused and search options are preserved. In web windows up to 768px wide, Find opens below the toolbar to keep the query readable.
+- Clear the current search in the web reader or VS Code preview with the circled ×. The field stays focused and search options are preserved. In web windows up to 880px wide, Find opens below the toolbar to keep the query readable.
 - Images, Mermaid diagrams, and Markdown / raw HTML tables can open in a shared accessible detail viewer in the web reader and VS Code preview, with fit-to-view, bounded zoom, pan, scrolling, table resizing, keyboard controls, and focus/scroll restoration.
 - Nunjucks, Jinja and Liquid templates with a markdown body (`.njk`, `.nunjucks`, `.j2`, `.jinja`, `.jinja2`, `.liquid`, including compound names such as `post.md.njk`) open in the web reader and VS Code preview. Template tags are shown, never executed: `{{ … }}` and inline `{% … %}` render as pills, a `{% … %}` on its own line becomes a block marker (or a row, inside a table), `{# … #}` and Liquid comments are hidden, `{% raw %}` bodies render as plain markdown, fenced and indented code is untouched, and tags inside inline code still show as pills (template engines run them there too). Heading attributes such as `{#intro}` are not mistaken for comments. Reading time ignores tags. Plain markdown files render exactly as before. VS Code does not take over the language mode of template files, so existing Nunjucks/Jinja/Liquid extensions keep their highlighting.
 - Markdown tables now support pointer, touch, and keyboard column resizing in the web reader and VS Code preview. A visible grip sits beneath each heading, and the resized column stays highlighted until the next click or tap. Wide tables still scroll horizontally.
@@ -22,6 +22,9 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 - Whole-word search treats accented and non-Latin letters as word characters in plain (non-regex) queries, so `caf` no longer matches inside `café`.
 
 ### Changed
+- Find uses the same controls in both readers, with labeled options on narrow screens, clearer focus and theme-specific error colors. The web start screen keeps file formats under a disclosure.
+- Table grips, section spacing and secondary text have been adjusted across the five themes. Keyboard users can scroll wide content and navigate the theme menu. Closing table detail restores the horizontal reading position.
+- Dismissing Paste with Escape, Close or an outside click keeps the draft until you render or cancel. Failed file and sample loads show a recovery message.
 - `@doclume/core` owns the supported file extension list (`SUPPORTED_EXTENSIONS`, `detectDocumentKind`, `isSupportedFilename`); the web file picker and the VS Code extension use it instead of their own copies, so VS Code now also previews `.markdown`, `.mdown` and `.mkdn`. `renderDocument` takes an optional `{ kind }` argument.
 - Search lives in `@doclume/core` (`findMatches`, `paintHighlights`, and the `useFind` hook at `@doclume/core/react`) and is shared by the web app and the VS Code webview. Highlights use the CSS Custom Highlight API instead of wrapping hits in `<mark>`, so the rendered DOM is no longer mutated; browsers older than Chromium 105 / Safari 17.2 / Firefox 140 keep match navigation and the count but show no highlight.
 - Search input is debounced (150 ms), and hits are capped at 5,000 (shown as "5000+").
@@ -30,6 +33,7 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 - A Mermaid diagram that fails to render now shows an inline error with the message above its source, instead of silently staying as raw text (web and VS Code).
 
 ### Fixed
+- Find keeps matches below the toolbar in short windows. Both readers preserve native checkbox labels and authored accessibility attributes on scrollable content.
 - Detail viewers scroll in both directions with the wheel or trackpad and keep every edge reachable when zoomed. Fit fills the available width for images and preserves readable diagram and table text. Mermaid diagrams retain vector rendering and have a visible Open diagram button.
 - Detail viewers preserve the reader's scroll position and Find highlights on close, keep their shortcuts inside the viewer, and resize zoomed table columns without changing neighboring widths. Authored thumbnails fill the viewer, text links with images still navigate, and raw HTML tables fit inline and support keyboard controls inside the viewer.
 - The Open full table button stays in place while wide tables scroll horizontally.
