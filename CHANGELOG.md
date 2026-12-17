@@ -33,6 +33,7 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 - A Mermaid diagram that fails to render now shows an inline error with the message above its source, instead of silently staying as raw text (web and VS Code).
 
 ### Fixed
+- Table headers now follow the column alignment authored in the Markdown separator row (`:---`, `:---:`, `---:`) instead of always sitting left while the body cells honored it. Raw HTML tables likewise honor an authored `align` attribute and otherwise align left, instead of always centering.
 - Find keeps matches below the toolbar in short windows. Both readers preserve native checkbox labels and authored accessibility attributes on scrollable content.
 - Detail viewers scroll in both directions with the wheel or trackpad and keep every edge reachable when zoomed. Fit fills the available width for images and preserves readable diagram and table text. Mermaid diagrams retain vector rendering and have a visible Open diagram button.
 - Detail viewers preserve the reader's scroll position and Find highlights on close, keep their shortcuts inside the viewer, and resize zoomed table columns without changing neighboring widths. Authored thumbnails fill the viewer, text links with images still navigate, and raw HTML tables fit inline and support keyboard controls inside the viewer.

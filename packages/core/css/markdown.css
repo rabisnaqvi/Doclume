@@ -186,7 +186,6 @@
 .markdown-table-wrap--html table th {
   padding: 10px 12px;
   vertical-align: top;
-  text-align: center;
   overflow-wrap: anywhere;
 }
 
@@ -236,8 +235,20 @@
 }
 
 .markdown thead { border-bottom: 1.5px solid var(--text); }
-.markdown th {
+/* Explicit left also covers the UA stylesheet's centered th default */
+.markdown th,
+.markdown td {
   text-align: left;
+}
+.markdown th[align='center' i],
+.markdown td[align='center' i] {
+  text-align: center;
+}
+.markdown th[align='right' i],
+.markdown td[align='right' i] {
+  text-align: right;
+}
+.markdown th {
   padding: 8px 14px 8px 0;
   font-weight: 600;
   color: var(--text);
@@ -273,6 +284,14 @@
   place-items: center;
   touch-action: none;
   width: var(--control-size);
+}
+
+.markdown th[align='center' i] .markdown-table__resize-handle {
+  margin-inline: auto;
+}
+
+.markdown th[align='right' i] .markdown-table__resize-handle {
+  margin-inline-start: auto;
 }
 
 .markdown-table__resize-handle::after {
