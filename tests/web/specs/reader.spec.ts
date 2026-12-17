@@ -166,6 +166,41 @@ test('shows resize grips under their own labels before the user hovers', async (
   }
 });
 
+test('aligns headers with their authored column alignment', async ({ page }) => {
+  await page.addInitScript((markdown) => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'alignment.md' }));
+  }, `# Alignment
+
+| Left head | Center head | Right head | Plain head |
+|:----------|:-----------:|-----------:|------------|
+| left cell | center cell | right cell | plain cell |
+
+<table><tr><th align="center">HTML head</th></tr><tr><td>HTML cell</td></tr></table>
+`);
+
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+
+  await expect(page.getByRole('columnheader', { name: 'Left head' })).toHaveCSS('text-align', 'left');
+  await expect(page.getByRole('columnheader', { name: 'Center head' })).toHaveCSS('text-align', 'center');
+  await expect(page.getByRole('columnheader', { name: 'Right head' })).toHaveCSS('text-align', 'right');
+  await expect(page.getByRole('columnheader', { name: 'Plain head' })).toHaveCSS('text-align', 'left');
+  await expect(page.getByRole('cell', { name: 'left cell' })).toHaveCSS('text-align', 'left');
+  await expect(page.getByRole('cell', { name: 'center cell' })).toHaveCSS('text-align', 'center');
+  await expect(page.getByRole('cell', { name: 'right cell' })).toHaveCSS('text-align', 'right');
+  await expect(page.getByRole('cell', { name: 'plain cell' })).toHaveCSS('text-align', 'left');
+  await expect(page.getByRole('columnheader', { name: 'HTML head' })).toHaveCSS('text-align', 'center');
+  await expect(page.getByRole('cell', { name: 'HTML cell' })).toHaveCSS('text-align', 'left');
+
+  const header = page.getByRole('columnheader', { name: 'Right head' });
+  const handleBox = await header.getByRole('separator').boundingBox();
+  const headerBox = await header.boundingBox();
+  expect(handleBox).not.toBeNull();
+  expect(headerBox).not.toBeNull();
+  expect(Math.abs((handleBox!.x + handleBox!.width) - (headerBox!.x + headerBox!.width))).toBeLessThan(20);
+});
+
 test('preserves neighboring widths when shrinking a column after the viewport changes', async ({ page }) => {
   await page.addInitScript((markdown) => {
     localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'lamplight' }));
