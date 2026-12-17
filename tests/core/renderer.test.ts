@@ -46,6 +46,13 @@ describe('renderDocument', () => {
     expect(container.querySelector('p')?.textContent).toBe('Just a paragraph.');
   });
 
+  it('names each checkbox from its own task when a list is nested', async () => {
+    await renderDocument(container, '- [x] **Publish** notes\n  - [ ] Review edits', light, new AbortController().signal);
+    const tasks = container.querySelectorAll('input[type="checkbox"]');
+    expect(tasks[0].getAttribute('aria-label')).toBe('Publish notes');
+    expect(tasks[1].getAttribute('aria-label')).toBe('Review edits');
+  });
+
   it('enhances code blocks with a copy button', async () => {
     const ac = new AbortController();
     await renderDocument(container, '```js\nconsole.log("hi");\n```', light, ac.signal);

@@ -124,6 +124,11 @@ describe('findMatches', () => {
     expect(texts('code')).toEqual(['code']);
   });
 
+  it('finds only document text when a table has an expand button', async () => {
+    await renderDocument(root, '| Action |\n| --- |\n| Open |', THEMES[0], new AbortController().signal);
+    expect(texts('Open')).toEqual(['Open']);
+  });
+
   it('searches rendered KaTeX (its visible copy is aria-hidden) but not the MathML copy', async () => {
     const theme = THEMES.find((t) => t.id === 'manual')! as Theme;
     await renderDocument(root, 'Before $x^2 + \\alpha$ after', theme, new AbortController().signal);

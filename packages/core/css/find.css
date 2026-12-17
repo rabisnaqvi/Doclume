@@ -1,0 +1,109 @@
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--control-gap);
+  padding: 4px 6px;
+  min-width: 0;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  font: 14px/1.2 var(--ui-font);
+}
+
+.search:focus-within { border-color: var(--accent); }
+.search:has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 2px; }
+.search:has([aria-invalid]) { border-color: var(--error); }
+
+.search__field,
+.search__toggles {
+  display: flex;
+  align-items: center;
+  gap: var(--control-gap);
+}
+
+.search__field { flex: 1; min-width: 0; padding-left: 4px; }
+.search__field > svg { flex: none; color: var(--muted); }
+.search__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+/* The enclosing field carries focus, including in VS Code's default webview stylesheet. */
+.search .search__input:focus { outline: none; }
+.search__input::-webkit-search-cancel-button { display: none; }
+.search__input::placeholder { color: var(--muted); opacity: 1; }
+
+.search__count {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 0 6px;
+}
+
+.search__count:empty { padding: 0; }
+.search__input[aria-invalid] ~ .search__count { color: var(--error); font-weight: 600; }
+.search__toggles { padding-left: 6px; border-left: 1px solid var(--border); }
+.search__symbol::before { content: attr(data-symbol); }
+.search__word { display: none; }
+
+.search button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  font: 12px/1 var(--mono-font);
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.search .doclume-search-clear { border-radius: 50%; }
+.search button:disabled { opacity: 0.4; cursor: not-allowed; }
+.search button:hover:enabled { color: var(--text); background: var(--surface-2); }
+.search button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 0;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.search button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+  border-color: currentColor;
+}
+
+.search button[aria-pressed='true']:focus-visible { outline-offset: 1px; }
+.search button[aria-pressed='true']:hover { text-decoration: underline; }
+
+@media (max-width: 880px) {
+  .search { flex-wrap: wrap; padding: 6px 8px; font-size: 16px; }
+  .search__field {
+    flex: 1 0 100%;
+    padding: 0 0 4px;
+    min-height: 37px;
+    border-bottom: 1px solid var(--border);
+  }
+  .search button { width: var(--control-size); height: var(--control-size); }
+  .search__toggles { border: 0; margin-right: auto; padding: 0; }
+  .search__toggles button { width: auto; padding-inline: 6px; font-family: var(--ui-font); }
+  .search__symbol { display: none; }
+  .search__word { display: inline; }
+}
+
+@media (max-width: 350px) {
+  .search__toggles { gap: 1px; }
+  .search__toggles button { padding-inline: 4px; }
+}

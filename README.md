@@ -134,6 +134,12 @@ Auto mode tracks your VS Code color theme — light workspace gets Manual, dark 
 
 ---
 
+## UI review
+
+Run `pnpm dev` and open `/gallery.html` on the printed local URL. Choose a document, search state and width to compare live components in the five themes. Scroll across the previews at fixed widths. Try a query, clear it and check that typing resumes in the field. The gallery is a development entry only.
+
+Read [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md) before UI work. Run `pnpm check:ui` for literal colors in the host, gallery and shared Find styles. Run `pnpm test:gallery` for interactions and automated accessibility checks. Verify host placement and shortcuts in the web and VS Code suites.
+
 ## Testing
 
 Run the local suite with:

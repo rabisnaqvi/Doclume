@@ -24,6 +24,7 @@ import {
   type FindTick,
 } from './search.js';
 
+export { FindControls, FIND_TOGGLES, findToggleForKey } from './find-controls.js';
 export { ClearSearchButton } from './clear-search-button.js';
 
 const DEBOUNCE_MS = 150;
@@ -65,21 +66,6 @@ export interface FindApi {
   stepWhenSettled: (direction: 'next' | 'prev') => void;
   /** Clears the query; toggles are kept. */
   clear: () => void;
-}
-
-/** The find-bar option toggles, shared so both apps label and bind them identically. */
-export const FIND_TOGGLES = [
-  { key: 'caseSensitive', label: 'Aa', title: 'Match case (Alt+C)', code: 'KeyC' },
-  { key: 'wholeWord', label: 'ab', title: 'Match whole word (Alt+W)', code: 'KeyW' },
-  { key: 'regex', label: '.*', title: 'Use regular expression (Alt+R)', code: 'KeyR' },
-] as const satisfies ReadonlyArray<{ key: keyof FindOptions; label: string; title: string; code: string }>;
-
-/** The option an Alt+C / Alt+W / Alt+R keydown toggles, or null for any other key. */
-export function findToggleForKey(
-  e: Pick<KeyboardEvent, 'altKey' | 'metaKey' | 'ctrlKey' | 'code'>,
-): keyof FindOptions | null {
-  if (!e.altKey || e.metaKey || e.ctrlKey) return null;
-  return FIND_TOGGLES.find((t) => t.code === e.code)?.key ?? null;
 }
 
 /** Index of the first new hit at or after `anchor`, or a clamped previous index if the anchor is gone. */

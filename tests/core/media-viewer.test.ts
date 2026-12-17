@@ -66,7 +66,7 @@ describe('detail viewer', () => {
     const wrappers = container.querySelectorAll('.markdown-table-wrap');
     expect(wrappers).toHaveLength(2);
     expect(wrappers[1].classList.contains('markdown-table-wrap--html')).toBe(true);
-    const buttons = container.querySelectorAll<HTMLButtonElement>('button[aria-label="Open table in detail viewer"]');
+    const buttons = Array.from(container.querySelectorAll('button')).filter((button) => button.textContent === 'Open full table');
     expect(buttons).toHaveLength(2);
 
     const button = buttons[0];
@@ -78,6 +78,7 @@ describe('detail viewer', () => {
 
     dialog.querySelector<HTMLButtonElement>('.doclume-media-viewer__zoom-in')!.click();
     expect(dialog.querySelector('.doclume-media-viewer__zoom-value')?.textContent).toBe('125%');
+    expect(dialog.querySelector('button[aria-label="125% — Reset zoom to 100 percent"]')).not.toBeNull();
 
     dialog.querySelector<HTMLButtonElement>('.doclume-media-viewer__close')!.click();
     expect(document.activeElement).toBe(button);

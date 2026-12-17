@@ -53,6 +53,8 @@ const EXCLUDE_SELECTOR = [
   '[aria-hidden="true"]:not(.katex-html)',
   '[hidden]',
   '.code-block__overlay',
+  '.mermaid__expand',
+  '.markdown-table__expand',
   'script',
   'style',
   'svg title',
@@ -365,7 +367,7 @@ export function scrollRangeIntoView(range: Range, options: ScrollOptions = {}): 
   if (rect.top >= topInset && rect.bottom <= win.innerHeight - bottomInset) return;
   const reduced = typeof win.matchMedia === 'function' && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
   win.scrollTo({
-    top: win.scrollY + rect.top - win.innerHeight * 0.3,
+    top: win.scrollY + rect.top - Math.max(topInset, win.innerHeight * 0.3),
     behavior: reduced ? 'auto' : 'smooth',
   });
 }

@@ -44,7 +44,7 @@ export function Viewer() {
     rootRef: contentRef,
     contentKey: renderVersion,
     enabled: findOpen,
-    topInset: 64,
+    topInset: 110,
     bottomInset: 40,
   });
   const { setQuery } = find;

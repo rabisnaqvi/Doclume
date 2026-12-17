@@ -2,9 +2,19 @@ import { readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { inspectTableMatch } from '../../table-journey';
+
 const scrollableMarkdown = readFileSync('tests/fixtures/scrollable-code.md', 'utf8');
 const mermaidMarkdown = readFileSync('tests/fixtures/mermaid.md', 'utf8');
 const resizableTableMarkdown = readFileSync('tests/fixtures/resizable-table.md', 'utf8');
+
+test('keeps the matched row and search options when returning from table detail', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles('tests/fixtures/resizable-table.md');
+  await expect(page.getByRole('cell', { name: 'Alpha' })).toBeVisible();
+  await inspectTableMatch(page);
+});
 
 test('keeps code block controls pinned while scrolling horizontally', async ({ page }) => {
   await page.addInitScript((markdown) => {
@@ -396,7 +406,7 @@ test('keeps untouched table columns stable when resizing a zoomed column', async
     mimeType: 'text/markdown',
     buffer: Buffer.from(resizableTableMarkdown),
   });
-  await page.getByRole('button', { name: 'Open table in detail viewer' }).click();
+  await page.getByRole('button', { name: 'Open full table' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Zoom in' }).click();
   const name = dialog.getByRole('columnheader', { name: /^Name/ });
@@ -439,7 +449,7 @@ test('fits a raw HTML table inline and allows keyboard access to its disclosure 
   await inlineTable.locator('img').evaluate((image: HTMLImageElement) => image.decode());
   expect((await inlineTable.boundingBox())!.width).toBeLessThanOrEqual((await article.boundingBox())!.width);
 
-  await article.getByRole('button', { name: 'Open table in detail viewer' }).click();
+  await article.getByRole('button', { name: 'Open full table' }).click();
   const dialog = page.getByRole('dialog');
   const summary = dialog.locator('summary');
   await page.keyboard.press('Shift+Tab');
@@ -476,7 +486,7 @@ test('opens an image when activated inside a table detail viewer', async ({ page
     mimeType: 'text/markdown',
     buffer: Buffer.from(markdown),
   });
-  const opener = page.getByRole('button', { name: 'Open table in detail viewer' });
+  const opener = page.getByRole('button', { name: 'Open full table' });
   const tableDialog = page.getByRole('dialog', { name: 'Table detail viewer' });
   const imageDialog = page.getByRole('dialog', { name: 'Image detail viewer' });
   const inlineTable = page.locator('article.markdown').getByRole('table');
@@ -489,7 +499,7 @@ test('opens an image when activated inside a table detail viewer', async ({ page
 
   await opener.click();
   await tableDialog.getByRole('link', { name: 'Linked thumbnail' }).click();
-  await expect(imageDialog.getByRole('link', { name: 'Open image link in a new tab' })).toHaveAttribute('href', '#destination');
+  await expect(imageDialog.getByRole('link', { name: 'Open link in a new tab' })).toHaveAttribute('href', '#destination');
   await expect(page).toHaveURL(readerUrl);
   await page.keyboard.press('Escape');
   await expect(inlineTable.getByRole('link', { name: 'Linked thumbnail' })).toBeFocused();
@@ -509,7 +519,7 @@ test('keeps both ends of a wide table reachable at readable Fit', async ({ page 
     mimeType: 'text/markdown',
     buffer: Buffer.from(markdown),
   });
-  const opener = page.getByRole('button', { name: 'Open table in detail viewer' });
+  const opener = page.getByRole('button', { name: 'Open full table' });
   const inlineFirst = page.getByRole('columnheader', { name: /^Column 1\b/ }).first();
   const openerBeforeScroll = (await opener.boundingBox())!;
   const inlineFirstBox = (await inlineFirst.boundingBox())!;
@@ -631,7 +641,7 @@ test('opens images and tables in the accessible detail viewer', async ({ page })
 
   const imageDialog = page.getByRole('dialog', { name: 'Image detail viewer' });
   await expect(imageDialog).toBeVisible();
-  await expect(imageDialog.getByRole('link', { name: 'Open image link in a new tab' })).toHaveAttribute('href', 'https://example.test/source');
+  await expect(imageDialog.getByRole('link', { name: 'Open link in a new tab' })).toHaveAttribute('href', 'https://example.test/source');
   await expect(imageDialog.getByRole('button', { name: 'Zoom in' })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+f');
   await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
@@ -639,7 +649,7 @@ test('opens images and tables in the accessible detail viewer', async ({ page })
   await page.keyboard.press('Escape');
   await expect(imageDialog).toHaveCount(0);
 
-  const tableButtons = article.getByRole('button', { name: 'Open table in detail viewer' });
+  const tableButtons = article.getByRole('button', { name: 'Open full table' });
   await expect(tableButtons).toHaveCount(2);
   await tableButtons.first().click();
 
@@ -647,7 +657,7 @@ test('opens images and tables in the accessible detail viewer', async ({ page })
   await expect(tableDialog).toBeVisible();
   await expect(tableDialog.locator('table')).toContainText('Alpha');
   await tableDialog.getByRole('button', { name: 'Zoom in' }).click();
-  const reset = tableDialog.getByRole('button', { name: 'Reset zoom to 100 percent (currently 125 percent)' });
+  const reset = tableDialog.getByRole('button', { name: /125% .*Reset zoom to 100 percent/ });
   await expect(reset).toHaveText('125%');
   await reset.click();
   await expect(tableDialog.getByRole('button', { name: 'Reset zoom to 100 percent' })).toHaveText('100%');
@@ -671,4 +681,14 @@ test('opens a rendered Mermaid diagram when the SVG is clicked', async ({ page }
   await expect(dialog.locator('svg')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+});
+
+test('keeps the native checkbox label when opening HTML in a list', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'tasks.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('<ul><li><input type="checkbox" id="a" disabled></li></ul>\n<label for="a">Send</label>'),
+  });
+  await expect(page.getByRole('checkbox')).toHaveAccessibleName('Send');
 });

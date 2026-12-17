@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const markdown = readFileSync('tests/fixtures/search.md', 'utf8');
@@ -19,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 
 const bar = (page: Page) => page.locator('.vsc-find');
 const input = (page: Page) => page.getByRole('textbox', { name: 'Find in preview' });
-const status = (page: Page) => page.locator('.vsc-find__status');
+const status = (page: Page) => bar(page).getByRole('status');
 const highlightCount = (page: Page) =>
   page.evaluate(() => {
     const css = CSS as unknown as { highlights: Map<string, { size: number }> };
@@ -147,7 +148,19 @@ test('case / whole-word / regex toggles and Alt shortcuts', async ({ page }) => 
   await input(page).press('Alt+KeyR');
   await input(page).fill('(');
   await expect(status(page)).toHaveText('Invalid pattern');
-  await expect(bar(page)).toHaveClass(/vsc-find--error/);
+  await expect(input(page)).toHaveAttribute('aria-invalid', 'true');
+});
+
+test('invalid search stays visible in a narrow split preview', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await post(page, { type: 'theme', id: 'console' });
+  await page.keyboard.press('ControlOrMeta+f');
+  await input(page).press('Alt+KeyR');
+  await input(page).fill('shore(');
+  await expect(status(page)).toHaveText('Invalid pattern');
+  await expect(bar(page)).toBeInViewport({ ratio: 1 });
+  const report = await new AxeBuilder({ page }).include('[role="search"]').withRules(['color-contrast']).analyze();
+  expect(report.violations).toEqual([]);
 });
 
 test('keeps the query and re-runs the search when the source is edited', async ({ page }) => {
@@ -187,8 +200,5 @@ test('find-bar visual', async ({ page }) => {
   await expect(status(page)).toHaveText(`1 of ${LANTERN_HITS}`);
   await page.getByRole('button', { name: /Match case/ }).click();
   await page.mouse.move(0, 0);
-  // The bar is content-sized, so font metrics shift its width by a pixel or two between platforms;
-  // pin it so the snapshot size is stable and maxDiffPixelRatio only has to absorb glyph differences.
-  await page.addStyleTag({ content: '.vsc-find { box-sizing: border-box; width: 410px; }' });
   await expect(bar(page)).toHaveScreenshot('find-bar.png', { maxDiffPixelRatio: 0.05 });
 });

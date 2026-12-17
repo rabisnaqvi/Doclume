@@ -110,10 +110,16 @@ try {
   });
 
   await until('editor to open', async () => (await page.title()).includes('mermaid.md'));
-  await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+Shift+P`);
+  await page.locator('.monaco-editor .view-lines').getByText('Mermaid in a webview').first().waitFor();
+  const palette = page.locator('.quick-input-widget input').first();
+  await until('command palette to open', async () => {
+    if (await palette.isVisible()) return true;
+    await page.keyboard.press('F1');
+    return false;
+  });
   // The command's title is "Doclume: Open in Doclume". Pick that row explicitly: fuzzy ranking also surfaces
   // other "Open Preview" commands (e.g. the built-in Markdown one), and their order differs per platform.
-  await page.keyboard.type('Doclume: Open in Doclume');
+  await palette.fill('>Doclume: Open in Doclume');
   const entry = page.locator('.quick-input-widget .monaco-list-row', { hasText: 'Open in Doclume' }).first();
   await until('"Doclume: Open in Doclume" in the command palette', () => entry.isVisible());
   await entry.click();

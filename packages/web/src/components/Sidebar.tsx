@@ -38,7 +38,7 @@ function SidebarImpl({ toc, activeId, onJump, onCollapse, stackedToc, isLoading 
               <a
                 className="toc__link"
                 href={`#${item.id}`}
-                data-active={item.id === activeId}
+                aria-current={item.id === activeId ? 'location' : undefined}
                 onClick={(e) => { e.preventDefault(); onJump(item.id); }}
               >
                 {item.text}

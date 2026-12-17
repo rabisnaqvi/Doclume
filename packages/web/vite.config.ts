@@ -24,6 +24,8 @@ function cspDevHmr(): Plugin {
 export default defineConfig({
   plugins: [react(), cspDevHmr()],
   build: {
+    // Keep self-hosted fonts compatible with font-src 'self'.
+    assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1500,
   },
 });

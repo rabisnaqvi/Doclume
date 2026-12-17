@@ -19,6 +19,8 @@
     "publish:ext": "pnpm --filter doclume run publish",
     "test": "pnpm test:core && pnpm test:web && pnpm test:vscode",
     "test:core": "vitest run --config vitest.config.ts",
+    "check:ui": "node scripts/check-ui-colors.mjs",
+    "test:gallery": "playwright test --config tests/gallery/playwright.config.ts",
     "test:web": "playwright test --config tests/web/playwright.config.ts",
     "test:vscode:smoke": "pnpm --filter doclume build && node tests/vscode/smoke/check-build.mjs && node tests/vscode/smoke/run.mjs && node tests/vscode/smoke/webview-mermaid.mjs",
     "test:vscode:visual": "playwright test --config tests/vscode/playwright.config.ts",
@@ -28,6 +30,7 @@
     "typecheck:tests": "tsc -p tests/tsconfig.json --noEmit"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^22.20.7",

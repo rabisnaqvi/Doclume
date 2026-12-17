@@ -11,7 +11,7 @@ import {
   type Prefs,
   type DocumentRenderResult,
 } from '@doclume/core';
-import { ClearSearchButton, FIND_TOGGLES, findToggleForKey, useFind, type FindApi } from '@doclume/core/react';
+import { FindControls, useFind, type FindApi } from '@doclume/core/react';
 import '@doclume/core/css/themes.css';
 import '@doclume/core/css/markdown.css';
 import { DocumentShell } from './components/DocumentShell.js';
@@ -21,7 +21,11 @@ import { Sidebar, SidebarRail } from './components/Sidebar.js';
 
 const PREFS_KEY = 'doclume-prefs-v1';
 const DOC_KEY = 'doclume-last-doc-v1';
-const FILE_ACCEPT = [...SUPPORTED_EXTENSIONS, '.txt', 'text/markdown', 'text/plain'].join(',');
+const FILE_EXTENSIONS = [...SUPPORTED_EXTENSIONS, '.txt'];
+const FILE_ACCEPT = [...FILE_EXTENSIONS, 'text/markdown', 'text/plain'].join(',');
+const SHORTCUTS = /Mac|iPhone|iPad/.test(navigator.platform)
+  ? { open: '⌘O', find: '⌘F', focus: '⌘⇧F', render: '⌘↵' }
+  : { open: 'Ctrl+O', find: 'Ctrl+F', focus: 'Ctrl+Shift+F', render: 'Ctrl+Enter' };
 
 /* ---------- Persistence ---------- */
 
@@ -71,6 +75,8 @@ function saveLastDoc(doc: DocState): void {
 function ThemeSwitcher({ theme, onChange }: { theme: ThemeId; onChange: (id: ThemeId) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const selected = useRef<HTMLButtonElement>(null);
   const current = THEMES.find((t) => t.id === theme) ?? THEMES[0];
 
   const groups = useMemo(() => {
@@ -82,54 +88,88 @@ function ThemeSwitcher({ theme, onChange }: { theme: ThemeId; onChange: (id: The
     return Array.from(m.entries());
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onEsc);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onEsc);
-    };
+    selected.current?.focus();
+    const onOutside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', onOutside);
+    return () => document.removeEventListener('pointerdown', onOutside);
   }, [open]);
 
+  function closeMenu() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  function navigateMenu(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key === 'Escape' || e.key === 'Tab') {
+      if (e.key === 'Escape') e.preventDefault();
+      closeMenu();
+      return;
+    }
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]'));
+    const index = items.findIndex((item) => item === e.target);
+    const count = items.length;
+    let next;
+    switch (e.key) {
+      case 'ArrowDown': next = (index + 1) % count; break;
+      case 'ArrowUp': next = (index + count - 1) % count; break;
+      case 'Home': next = 0; break;
+      case 'End': next = count - 1; break;
+      default: return;
+    }
+    e.preventDefault();
+    items[next]?.focus();
+  }
+
   return (
-    <div className="theme-switch" ref={ref}>
+    <div className="theme-switch" ref={ref} onBlur={(e) => {
+      if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+    }}>
       <button
+        ref={trigger}
         className="btn"
         onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
+        aria-label={`Change theme, ${current.name}`}
         aria-expanded={open}
         aria-haspopup="menu"
         title="Change theme"
       >
         <span
+          aria-hidden="true"
+          data-letter={current.letter}
           className="theme-swatch"
           style={{ width: 18, height: 18, borderRadius: 6, background: current.swatchBg, color: current.swatchFg, fontSize: 9, fontWeight: 600 }}
-        >
-          Aa
-        </span>
+        />
         <span className="theme-switch__label">{current.name}</span>
       </button>
       {open && (
-        <div className="theme-menu" role="menu">
+        <div className="theme-menu" role="menu" aria-label="Theme" onKeyDown={navigateMenu}>
           {groups.map(([groupName, list], gi) => (
             <React.Fragment key={groupName}>
-              <div className="theme-menu__group">{groupName}</div>
+              <div className="theme-menu__group" aria-hidden="true">{groupName}</div>
               {list.map((t) => (
                 <button
                   key={t.id}
                   role="menuitemradio"
-                  aria-current={t.id === theme}
+                  ref={t.id === theme ? selected : undefined}
+                  aria-checked={t.id === theme}
+                  tabIndex={-1}
                   className="theme-option"
-                  onClick={() => { onChange(t.id); setOpen(false); }}
+                  onClick={() => { onChange(t.id); closeMenu(); }}
                 >
                   <span
+                    aria-hidden="true"
+                    data-letter={t.letter}
                     className="theme-swatch"
                     style={{ background: t.swatchBg, color: t.swatchFg, fontFamily: t.fontPreview, boxShadow: `inset 0 0 0 2px ${t.swatchAccent}33` }}
-                  >
-                    {t.letter}
-                  </span>
+                  />
                   <span className="theme-option__meta">
                     <span className="theme-option__name">{t.name}</span>
                     <span className="theme-option__desc">{t.description}</span>
@@ -163,7 +203,7 @@ function useMediaQuery(query: string): boolean {
   return matches;
 }
 
-const MOBILE_SEARCH_MQ = '(max-width: 768px)';
+const MOBILE_SEARCH_MQ = '(max-width: 880px)';
 /** Same breakpoint as `.sidebar { position: static }` in app.css */
 const STACKED_TOC_MQ = '(max-width: 820px)';
 
@@ -186,14 +226,21 @@ interface TopbarProps {
   onPaste: () => void;
   find: FindApi;
   onFocus: () => void;
+  focusButton: React.Ref<HTMLButtonElement>;
   onHome: () => void;
 }
 
 function Topbar({
   docName, hasDocument, theme, onTheme, onOpen, onPaste,
-  find, onFocus, onHome,
+  find, onFocus, focusButton, onHome,
 }: TopbarProps) {
   const searchRef = useRef<HTMLInputElement>(null);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
+  function closeSearch() {
+    setMobileSearchOpen(false);
+    requestAnimationFrame(() => searchTrigger.current?.focus());
+  }
+
   const narrowSearchUi = useMediaQuery(MOBILE_SEARCH_MQ);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchPanelOpen = !narrowSearchUi || mobileSearchOpen;
@@ -229,8 +276,8 @@ function Topbar({
   return (
     <header className={`topbar${narrowSearchUi && !searchPanelOpen ? ' topbar--search-collapsed' : ''}`}>
       <div className="topbar__left">
-        <button type="button" className="brand brand--button" onClick={onHome} title="Back to start" aria-label="Back to start">
-          <img src="/favicon.svg" className="brand__mark" alt="Doclume"/>
+        <button type="button" className="brand brand--button" onClick={onHome} title="Back to start" aria-label="Doclume, back to start">
+          <img src="/favicon.svg" className="brand__mark" alt=""/>
           <span className="brand__title">Doclume</span>
         </button>
         <a
@@ -255,67 +302,13 @@ function Topbar({
 
       {hasDocument && searchPanelOpen && (
         <div className="topbar__center">
-          <div className={`search${find.error ? ' search--error' : ''}`} role="search">
-            <Icon name="search" size={14} />
-            <input
-              ref={searchRef}
-              className="search__input"
-              type="search"
-              placeholder="Find in document…"
-              aria-label="Find in document"
-              aria-invalid={find.error ? true : undefined}
-              spellCheck={false}
-              value={find.query}
-              onChange={(e) => find.setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') { e.preventDefault(); e.shiftKey ? find.prev() : find.next(); }
-                const option = findToggleForKey(e.nativeEvent);
-                if (option) {
-                  e.preventDefault();
-                  find.toggle(option);
-                }
-                if (e.key === 'Escape') {
-                  e.preventDefault();
-                  if (find.query.trim()) find.clear();
-                  else if (narrowSearchUi) setMobileSearchOpen(false);
-                  else e.currentTarget.blur();
-                }
-              }}
+          <div className="search" role="search">
+            <FindControls
+              find={find}
+              inputRef={searchRef}
+              label="Find in document"
+              onClose={narrowSearchUi ? closeSearch : undefined}
             />
-            <ClearSearchButton find={find} inputRef={searchRef} />
-            <span className="search__count" role="status" aria-live="polite">{find.status}</span>
-            <button className="search__nav" onClick={find.prev} disabled={!find.count} aria-label="Previous match" title="Previous (⇧⏎)">
-              <Icon name="arrowUp" size={12} />
-            </button>
-            <button className="search__nav" onClick={find.next} disabled={!find.count} aria-label="Next match" title="Next (⏎)">
-              <Icon name="arrowDown" size={12} />
-            </button>
-            <span className="search__toggles" role="group" aria-label="Search options">
-              {FIND_TOGGLES.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  className="search__toggle"
-                  aria-pressed={find.options[t.key]}
-                  aria-label={t.title}
-                  title={t.title}
-                  onClick={() => { find.toggle(t.key); searchRef.current?.focus(); }}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </span>
-            {narrowSearchUi && (
-              <button
-                type="button"
-                className="search__close"
-                onClick={() => { setMobileSearchOpen(false); searchRef.current?.blur(); }}
-                aria-label="Close search"
-                title="Close"
-              >
-                <Icon name="close" size={12} />
-              </button>
-            )}
           </div>
         </div>
       )}
@@ -325,23 +318,24 @@ function Topbar({
           {hasDocument && narrowSearchUi && !searchPanelOpen && (
             <button
               type="button"
+              ref={searchTrigger}
               className="btn btn--ghost btn--search-toggle"
               onClick={() => setMobileSearchOpen(true)}
               aria-label="Find in document"
-              title="Find in document (⌘F)"
+              title={`Find in document (${SHORTCUTS.find})`}
             >
               <Icon name="search" size={14} />
             </button>
           )}
-          <button className="btn btn--ghost btn--collapsible" onClick={onOpen} title="Open markdown, text, prompt-like, or template files (.md, .txt, .prompt, .njk, …) (⌘O)">
+          <button className="btn btn--ghost btn--collapsible" onClick={onOpen} aria-label="Open file" title={`Open file (${SHORTCUTS.open})`}>
             <Icon name="file" size={14} /> <span className="btn--collapsible-label">Open</span>
           </button>
-          <button className="btn btn--ghost btn--collapsible" onClick={onPaste} title="Paste markdown">
+          <button className="btn btn--ghost btn--collapsible" onClick={onPaste} aria-label="Paste markdown" title="Paste markdown">
             <Icon name="paste" size={14} /> <span className="btn--collapsible-label">Paste</span>
           </button>
         </div>
         <ThemeSwitcher theme={theme} onChange={onTheme} />
-        <button className="btn btn--focus btn--focus-toggle" onClick={onFocus} title="Focus mode (⌘⇧F)">
+        <button ref={focusButton} className="btn btn--focus btn--focus-toggle" onClick={onFocus} aria-label="Focus mode" title={`Focus mode (${SHORTCUTS.focus})`}>
           <Icon name="focus" size={14} /> <span className="btn--focus-text">Focus</span>
         </button>
       </div>
@@ -353,13 +347,12 @@ function Topbar({
 
 function EmptyState({ onOpen, onPaste, onSample }: { onOpen: () => void; onPaste: () => void; onSample: () => void }) {
   return (
-    <div className="empty">
+    <main className="empty">
       <div className="empty__card">
         <img src="/favicon.svg" className="empty__mark" alt="Doclume"/>
-        <h1 className="empty__title">Open a document in Doclume.</h1>
+        <h1 className="empty__title">Open a document</h1>
         <p className="empty__sub">
-          Drop or open a markdown or plain-text file (.md, .markdown, .txt, …), a `.prompt`, `.instructions`, `.chatagent`, or `.skill` file, or a Nunjucks, Jinja, or Liquid template (.njk, .j2, .liquid, …). Or paste raw markdown.
-          Doclume remembers your last document, theme, and view settings.
+          Drop a file here or paste Markdown. Doclume remembers your last document, theme and view settings.
         </p>
         <div className="empty__actions">
           <button className="btn btn--primary" onClick={onOpen}>
@@ -372,8 +365,13 @@ function EmptyState({ onOpen, onPaste, onSample }: { onOpen: () => void; onPaste
             <Icon name="book" size={14} /> Try the sample
           </button>
         </div>
+        <details>
+          <summary>Supported file formats</summary>
+          Markdown, plain text, prompt files and Nunjucks, Jinja or Liquid templates
+          {' '}({FILE_EXTENSIONS.join(', ')}).
+        </details>
         <p className="empty__hint">
-          <kbd>⌘O</kbd> open · <kbd>⌘F</kbd> find · <kbd>⌘⇧F</kbd> focus
+          <kbd>{SHORTCUTS.open}</kbd> open · <kbd>{SHORTCUTS.find}</kbd> find · <kbd>{SHORTCUTS.focus}</kbd> focus
         </p>
         <a
           href="https://github.com/rabisnaqvi/doclume"
@@ -387,7 +385,7 @@ function EmptyState({ onOpen, onPaste, onSample }: { onOpen: () => void; onPaste
           Star on GitHub
         </a>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -427,28 +425,40 @@ function RenderErrorState({
 
 function PasteModal({ open, onClose, onRender }: { open: boolean; onClose: () => void; onRender: (text: string) => void }) {
   const [text, setText] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    if (open) setTimeout(() => ref.current?.focus(), 60);
-    else setText('');
+  useLayoutEffect(() => {
+    if (open) {
+      dialog.current?.showModal();
+      ref.current?.focus();
+    } else if (dialog.current?.open) {
+      dialog.current.close();
+    }
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); onRender(text); }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, text, onClose, onRender]);
-
-  if (!open) return null;
+  function submit() {
+    if (!text.trim()) return;
+    onRender(text);
+    setText('');
+  }
 
   return (
-    <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="paste-title">
+    <dialog
+      ref={dialog}
+      className="modal-backdrop"
+      aria-labelledby="paste-title"
+      onCancel={onClose}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          submit();
+        }
+      }}
+    >
+      <div className="modal">
         <div className="modal__head">
           <h2 className="modal__title" id="paste-title">Paste markdown</h2>
           <button className="btn btn--ghost" onClick={onClose} aria-label="Close">
@@ -458,6 +468,7 @@ function PasteModal({ open, onClose, onRender }: { open: boolean; onClose: () =>
         <div className="modal__body">
           <textarea
             ref={ref}
+            aria-label="Markdown"
             className="modal__textarea"
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -466,23 +477,23 @@ function PasteModal({ open, onClose, onRender }: { open: boolean; onClose: () =>
           />
         </div>
         <div className="modal__foot">
-          <span className="modal__foot-hint"><kbd>⌘↵</kbd> to render</span>
+          <span className="modal__foot-hint"><kbd>{SHORTCUTS.render}</kbd> to render</span>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn" onClick={onClose}>Cancel</button>
-            <button className="btn btn--primary" onClick={() => onRender(text)} disabled={!text.trim()}>
+            <button className="btn" onClick={() => { setText(''); onClose(); }}>Cancel</button>
+            <button className="btn btn--primary" onClick={submit} disabled={!text.trim()}>
               Render
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
 /* ---------- App ---------- */
 
 export function App() {
-  const [{ doc, documentKey }, setDoc] = useReducer(
+  const [{ doc, documentKey }, replaceDoc] = useReducer(
     (previous: { doc: DocState; documentKey: number }, next: DocState) => ({
       doc: next,
       documentKey: previous.documentKey + 1,
@@ -493,6 +504,7 @@ export function App() {
   const [theme, setTheme] = useState<ThemeId>(() => readStoredTheme() ?? preferredThemeFromBrowserScheme());
   const [focusMode, setFocusMode] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
+  const [openError, setOpenError] = useState('');
   const [dragActive, setDragActive] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readInitialSidebarCollapsed);
   const stackedTocLayout = useMediaQuery(STACKED_TOC_MQ);
@@ -505,6 +517,13 @@ export function App() {
   const [activeId, setActiveId] = useState('');
   const contentRef = useRef<HTMLElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const focusButton = useRef<HTMLButtonElement>(null);
+
+  const setDoc = useCallback((next: DocState) => {
+    setOpenError('');
+    setRenderStatus('idle');
+    replaceDoc(next);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -515,13 +534,13 @@ export function App() {
   const toc = renderResult?.toc ?? [];
 
   useLayoutEffect(() => {
-    if (!contentRef.current) return;
     if (!doc.markdown) {
       setRenderStatus('idle');
       setRenderError(null);
       setRenderResult(null);
       return;
     }
+    if (!contentRef.current) return;
 
     setRenderStatus('loading');
     setRenderError(null);
@@ -559,7 +578,7 @@ export function App() {
     rootRef: contentRef,
     contentKey: renderVersion,
     ticks: true,
-    topInset: 100,
+    topInset: 160,
     bottomInset: 40,
   });
   const clearFind = find.clear;
@@ -568,7 +587,7 @@ export function App() {
     setActiveId('');
     clearFind();
     if (doc.markdown) saveLastDoc(doc);
-  }, [doc.markdown, clearFind]);
+  }, [doc, clearFind]);
 
   useEffect(() => {
     if (!toc.length) {
@@ -624,7 +643,7 @@ export function App() {
         e.preventDefault();
         setFocusMode((f) => !f);
       }
-      if (e.key === 'Escape' && focusMode) setFocusMode(false);
+      if (e.key === 'Escape' && focusMode && !e.defaultPrevented) setFocusMode(false);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -648,20 +667,34 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => { document.body.classList.toggle('is-focus', focusMode); }, [focusMode]);
+  useLayoutEffect(() => {
+    if (document.body.classList.contains('is-focus') === focusMode) return;
+    document.body.classList.toggle('is-focus', focusMode);
+    focusButton.current?.focus({ preventScroll: true });
+  }, [focusMode]);
 
   const readFile = useCallback(async (file: File) => {
-    try { setDoc({ markdown: await file.text(), name: file.name }); }
-    catch (err) { console.error('Failed to read file', err); }
-  }, []);
+    try {
+      const markdown = await file.text();
+      if (!markdown.trim()) {
+        setOpenError(`${file.name} is empty. Open a file with text.`);
+        return;
+      }
+      setDoc({ markdown, name: file.name });
+    } catch {
+      setOpenError(`Could not read ${file.name}. Try another file or paste the text.`);
+    }
+  }, [setDoc]);
 
   const loadSample = useCallback(async () => {
     try {
       const res = await fetch('/sample.md');
       if (!res.ok) throw new Error('Could not load sample');
       setDoc({ markdown: await res.text(), name: 'sample.md' });
-    } catch (e) { console.error(e); }
-  }, []);
+    } catch {
+      setOpenError('Could not load the sample. Try again or open a local file.');
+    }
+  }, [setDoc]);
 
   const goHome = useCallback(() => {
     setDoc({ markdown: '', name: '' });
@@ -669,18 +702,23 @@ export function App() {
     setActiveId('');
     try { localStorage.removeItem(DOC_KEY); } catch (_) {}
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [clearFind]);
+  }, [clearFind, setDoc]);
 
   const renderPasted = useCallback((text: string) => {
-    if (!text.trim()) return;
     setDoc({ markdown: text, name: 'Pasted markdown' });
     setPasteOpen(false);
-  }, []);
+  }, [setDoc]);
 
   const jumpToHeading = useCallback((id: string) => {
-    const el = contentRef.current?.querySelector(`#${CSS.escape(id)}`);
+    const el = contentRef.current?.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
     if (!el) return;
-    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 76, behavior: 'smooth' });
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+    const inset = document.querySelector('.topbar')?.getBoundingClientRect().height ?? 0;
+    window.scrollTo({
+      top: window.scrollY + el.getBoundingClientRect().top - inset - 16,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
     setActiveId(id);
   }, []);
 
@@ -691,7 +729,7 @@ export function App() {
 
   const hasDocument = Boolean(doc.markdown);
   const isLoading = hasDocument && renderStatus === 'loading';
-  const showSidebar = !focusMode && (isLoading || (toc.length > 0 && !sidebarCollapsed));
+  const showSidebar = !focusMode && !sidebarCollapsed && (isLoading || toc.length > 0);
   const retryRender = useCallback(() => {
     if (!doc.markdown) return;
     setRenderStatus('loading');
@@ -708,7 +746,7 @@ export function App() {
       />
     </div>
   ) : hasDocument || isLoading ? (
-    <div className={`workspace ${!showSidebar && !isLoading ? 'workspace--no-toc' : ''}`}>
+    <div className={`workspace ${!showSidebar ? 'workspace--no-toc' : ''}`}>
       {showSidebar && (
         <Sidebar
           toc={toc}
@@ -728,7 +766,7 @@ export function App() {
         stats={stats ?? undefined}
         docName={doc.name}
         focusMode={focusMode}
-        showRail={!focusMode && (showSidebar || isLoading)}
+        showRail={showSidebar}
         isLoading={isLoading}
         tocTriggerVisible={stackedTocLayout && sidebarCollapsed && toc.length > 0}
         onShowToc={() => setSidebarCollapsed(false)}
@@ -752,11 +790,12 @@ export function App() {
             onPaste={() => setPasteOpen(true)}
             find={find}
             onFocus={() => setFocusMode(true)}
+            focusButton={focusButton}
             onHome={goHome}
           />
         }
         focusExit={
-          <button className="btn btn--ghost focus-exit" onClick={() => setFocusMode(false)} title="Exit focus mode (Esc)">
+          <button ref={focusButton} className="btn focus-exit" onClick={() => setFocusMode(false)} title="Exit focus mode (Esc)">
             <Icon name="close" size={14} /> Exit focus
           </button>
         }
@@ -794,6 +833,15 @@ export function App() {
       )}
 
       <PasteModal open={pasteOpen} onClose={() => setPasteOpen(false)} onRender={renderPasted} />
+
+      {openError && (
+        <div className="open-error" role="alert">
+          {openError}
+          <button className="btn btn--ghost" onClick={() => setOpenError('')} aria-label="Dismiss error">
+            <Icon name="close" />
+          </button>
+        </div>
+      )}
 
       {dragActive && (
         <div className="drop-overlay">

@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { inspectTableMatch } from '../../table-journey';
+
 const viewerMarkdown = readFileSync('tests/fixtures/basic.md', 'utf8');
 const scrollableMarkdown = readFileSync('tests/fixtures/scrollable-code.md', 'utf8');
 const mermaidMarkdown = readFileSync('tests/fixtures/mermaid.md', 'utf8');
@@ -15,6 +17,14 @@ test.beforeEach(async ({ page }) => {
     };
     (globalThis as any).acquireVsCodeApi = () => ({ postMessage() {} });
   }, viewerMarkdown);
+});
+
+test('keeps the matched row and search options when returning from table detail', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/');
+  await page.evaluate((markdown) => window.postMessage({ type: 'update', markdown }, '*'), resizableTableMarkdown);
+  await expect(page.getByRole('cell', { name: 'Alpha' })).toBeVisible();
+  await inspectTableMatch(page);
 });
 
 test('keeps code block controls pinned while scrolling horizontally', async ({ page }) => {
@@ -160,7 +170,7 @@ test('opens images and tables in the shared detail viewer', async ({ page }) => 
   await page.keyboard.press('Escape');
   await expect(imageDialog).toHaveCount(0);
 
-  await article.getByRole('button', { name: 'Open table in detail viewer' }).click();
+  await article.getByRole('button', { name: 'Open full table' }).click();
   const tableDialog = page.getByRole('dialog', { name: 'Table detail viewer' });
   await expect(tableDialog).toBeVisible();
   await expect(tableDialog.locator('table')).toContainText('Alpha');
