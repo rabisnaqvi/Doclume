@@ -9,6 +9,14 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 
 ## [Unreleased]
 
+### Added
+- The homepage and brand kit now include readable HTML and structured data for search engines, a sitemap and Markdown links for AI assistants. Each page has its own social preview text. The reader requests no indexing and keeps document names and contents out of previews.
+
+### Fixed
+- Closing a document in one browser tab leaves a different document saved by another tab intact.
+- If browser storage is full or unavailable, the web reader warns you and keeps the document open without replacing your last saved copy. The warning stays with the document when you return from home or a sample.
+- Reader and brand kit links ending in a slash or `.html` now open the correct page in local previews.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GITHUB } from '../project-links.js';
+import { GITHUB, GUIDELINES, KIT } from '../project-links.js';
 import logo from '../../../../assets/brand/logos/doclume.svg';
 import inverse from '../../../../assets/brand/logos/doclume-inverse.svg';
 import symbol from '../../../../assets/brand/logos/symbol.svg';
@@ -87,10 +87,10 @@ export function BrandKit({ onHome, onContinue }: BrandKitProps) {
           </p>
         </div>
         <div className="downloads">
-          <a className="primary" href="/brand/doclume-brand-kit.zip" download>
+          <a className="primary" href={KIT} download>
             Download the brand kit (ZIP)
           </a>
-          <a href="/brand/doclume-guidelines.pdf">Read the guidelines (PDF)</a>
+          <a href={GUIDELINES}>Read the guidelines (PDF)</a>
         </div>
       </header>
       <section>

@@ -729,6 +729,52 @@ test('keeps the native checkbox label when opening HTML in a list', async ({ pag
   await expect(page.getByRole('checkbox')).toHaveAccessibleName('Send');
 });
 
+test('keeps the newer document when an older tab closes its copy', async ({ page, context }) => {
+  await page.goto('/read');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'notes.md', mimeType: 'text/markdown', buffer: Buffer.from('# First draft'),
+  });
+  await expect(page.getByRole('heading', { name: 'First draft' })).toBeVisible();
+  const newer = await context.newPage();
+  await newer.goto('/read');
+  await newer.locator('input[type=file]').setInputFiles({
+    name: 'notes.md', mimeType: 'text/markdown', buffer: Buffer.from('# Final draft'),
+  });
+  const heading = newer.getByRole('heading', { name: 'Final draft' });
+  await expect(heading).toBeVisible();
+  await page.getByRole('button', { name: 'Close document' }).click();
+  await newer.reload();
+  await expect(heading).toBeVisible();
+});
+
+test('warns without replacing the saved document when a file exceeds browser storage', async ({ page }) => {
+  await page.goto('/read');
+  const file = page.locator('input[type=file]');
+  await file.setInputFiles({
+    name: 'notes.md', mimeType: 'text/markdown', buffer: Buffer.from('# Saved notes'),
+  });
+  const notes = page.getByRole('heading', { name: 'Saved notes' });
+  await expect(notes).toBeVisible();
+  await file.setInputFiles({
+    name: 'large.md', mimeType: 'text/markdown',
+    buffer: Buffer.from('# Large document\n\n<!--' + 'x'.repeat(6 * 1024 * 1024) + '-->'),
+  });
+  await expect(page.getByRole('alert')).toContainText('couldn’t save this document');
+  await page.getByRole('button', { name: /Doclume, back to start/ }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Try a sample' }).first().click();
+  const back = page.getByRole('button', { name: 'Back to your document' });
+  await expect(back).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await back.click();
+  await expect(page.getByRole('alert')).toContainText('couldn’t save this document');
+  await page.getByRole('button', { name: 'Dismiss error' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Large document' })).toBeVisible();
+  await page.reload();
+  await expect(notes).toBeVisible();
+});
+
 test('resumes the document and its reading position when returning from home', async ({ page }) => {
   await page.goto('/');
   await page.locator('input[type=file]').setInputFiles({
