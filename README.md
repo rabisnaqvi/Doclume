@@ -8,8 +8,8 @@
 
 [Open Doclume](https://doclume.rabisnaqvi.workers.dev/) · [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=rabisnaqvi.doclume) · [Open VSX](https://open-vsx.org/extension/rabisnaqvi/doclume) · [Brand kit](https://doclume.rabisnaqvi.workers.dev/brand)
 
-[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/rabisnaqvi.doclume?label=VS%20Code%20Marketplace&logo=visualstudiocode&logoColor=white&color=007ACC&style=flat-square)](https://marketplace.visualstudio.com/items?itemName=rabisnaqvi.doclume)
-[![Installs](https://img.shields.io/visual-studio-marketplace/i/rabisnaqvi.doclume?label=installs&color=007ACC&style=flat-square)](https://marketplace.visualstudio.com/items?itemName=rabisnaqvi.doclume)
+[![Open VSX](https://img.shields.io/open-vsx/v/rabisnaqvi/doclume?label=Open%20VSX&color=007ACC&style=flat-square)](https://open-vsx.org/extension/rabisnaqvi/doclume)
+[![Downloads](https://img.shields.io/open-vsx/dt/rabisnaqvi/doclume?label=downloads&color=007ACC&style=flat-square)](https://open-vsx.org/extension/rabisnaqvi/doclume)
 [![License: MIT](https://img.shields.io/github/license/rabisnaqvi/doclume?color=000&style=flat-square)](./LICENSE)
 
 </div>
