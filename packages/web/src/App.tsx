@@ -14,6 +14,8 @@ import {
 import { FindControls, useFind, type FindApi } from '@doclume/core/react';
 import '@doclume/core/css/themes.css';
 import '@doclume/core/css/markdown.css';
+import { PageMetadata } from './page-metadata.js';
+import { GITHUB } from './project-links.js';
 import { useReadingSession } from './use-reading-session.js';
 import { BrandKit } from './components/brand-kit.js';
 import { DocumentShell } from './components/DocumentShell.js';
@@ -284,7 +286,7 @@ function Topbar({
           <span className="brand__title">Doclume</span>
         </button>
         <a
-          href="https://github.com/rabisnaqvi/doclume"
+          href={GITHUB}
           target="_blank"
           rel="noopener noreferrer"
           className="btn btn--ghost btn--github"
@@ -377,7 +379,7 @@ function EmptyState({ onOpen, onPaste, onSample }: EmptyStateProps) {
           <kbd>{SHORTCUTS.open}</kbd> open · <kbd>{SHORTCUTS.find}</kbd> find · <kbd>{SHORTCUTS.focus}</kbd> focus
         </p>
         <a
-          href="https://github.com/rabisnaqvi/doclume"
+          href={GITHUB}
           target="_blank"
           rel="noopener noreferrer"
           className="empty__github"
@@ -526,6 +528,7 @@ export function App() {
   const [readerTheme, setReaderTheme] = useState<ThemeId>(() => readStoredTheme() ?? preferredThemeFromBrowserScheme());
   const [focusMode, setFocusMode] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
+  const [saveWarning, setSaveWarning] = useState('');
   const [openError, setOpenError] = useState('');
   const [dragActive, setDragActive] = useState(false);
   const [readerCollapsed, setReaderCollapsed] = useState(readInitialSidebarCollapsed);
@@ -546,10 +549,11 @@ export function App() {
   const focusButton = useRef<HTMLButtonElement>(null);
 
   const setDoc = useCallback((next: DocState) => {
-    setOpenError('');
     setRenderStatus('idle');
     bumpDocumentKey();
-    open(next);
+    const isSaved = open(next);
+    setOpenError('');
+    setSaveWarning(isSaved ? '' : 'We couldn’t save this document in your browser. Keep a copy before reloading or closing this tab.');
   }, [open]);
 
   useEffect(() => {
@@ -565,6 +569,7 @@ export function App() {
 
   useLayoutEffect(() => {
     if (!doc.markdown) {
+      setOpenError('');
       setRenderStatus('idle');
       setRenderError(null);
       setRenderResult(null);
@@ -759,6 +764,7 @@ export function App() {
   }
 
   const hasDocument = Boolean(doc.markdown);
+  const alertMessage = openError || (hasDocument && !isSample && saveWarning);
   const isLoading = hasDocument && renderStatus === 'loading';
   const showSidebar = !focusMode && !sidebarCollapsed && (isLoading || toc.length > 0);
   const retryRender = useCallback(() => {
@@ -809,10 +815,12 @@ export function App() {
     </div>
   ) : null;
 
-  if (path === '/brand') return <BrandKit onHome={home} onContinue={onContinue} />;
+  const metadata = <PageMetadata path={path} />;
+  if (path === '/brand') return <>{metadata}<BrandKit onHome={home} onContinue={onContinue} /></>;
 
   return (
     <>
+      {metadata}
       {path === '/' ? (
         <LandingPage
           hasDocument={Boolean(saved.markdown)}
@@ -895,10 +903,13 @@ export function App() {
 
       <PasteModal open={pasteOpen} onClose={() => setPasteOpen(false)} onRender={renderPasted} />
 
-      {openError && (
+      {alertMessage && (
         <div className="open-error" role="alert">
-          {openError}
-          <button className="btn btn--ghost" onClick={() => setOpenError('')} aria-label="Dismiss error">
+          {alertMessage}
+          <button className="btn btn--ghost" onClick={() => {
+            if (openError) setOpenError('');
+            else setSaveWarning('');
+          }} aria-label="Dismiss error">
             <Icon name="close" />
           </button>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEventHandler } from 'react';
-import { GITHUB } from '../project-links.js';
+import { GITHUB, MARKETPLACE, OPEN_VSX } from '../project-links.js';
 import type { Sample } from '../use-reading-session.js';
 import { Comparison, DEFAULT_SAMPLE, getSample, IdeExample, ThemeShowcase } from './sample-previews.js';
 import logo from '../../../../assets/brand/logos/doclume.svg';
@@ -240,10 +240,10 @@ export function LandingPage({ hasDocument, onReader, onOpen, onPaste, onSample, 
                 <Icon name="close" />
               </button>
               <h3 id="ide-title">Choose your IDE</h3>
-              <a href="https://marketplace.visualstudio.com/items?itemName=rabisnaqvi.doclume">
+              <a href={MARKETPLACE}>
                 VS Code · Microsoft Marketplace ↗
               </a>
-              <a href="https://open-vsx.org/extension/rabisnaqvi/doclume">Compatible editors · Open VSX ↗</a>
+              <a href={OPEN_VSX}>Compatible editors · Open VSX ↗</a>
               <a
                 href={`${GITHUB}/issues/new?title=IDE%20request%3A%20&body=Which%20IDE%20do%20you%20use%3F%20`}
               >

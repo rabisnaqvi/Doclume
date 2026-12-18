@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { publicPages } from './public-pages.js';
 
 const DEV_HMR_CONNECT_SRC =
   "'self' ws://localhost:* ws://127.0.0.1:* wss://localhost:* wss://127.0.0.1:*";
@@ -22,7 +23,7 @@ function cspDevHmr(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), cspDevHmr()],
+  plugins: [react(), cspDevHmr(), publicPages()],
   build: {
     // Keep self-hosted fonts compatible with font-src 'self'.
     assetsInlineLimit: 0,

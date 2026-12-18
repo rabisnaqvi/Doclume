@@ -16,6 +16,24 @@ html, body {
   min-width: 0;
 }
 
+.page-overview {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 8vh max(6%, (100% - 40rem) / 2);
+  background: var(--brand-background);
+  color: var(--brand-text);
+  font: 1rem/1.6 var(--brand-ui-font);
+}
+
+.page-overview h1 {
+  font: 500 2rem/1.15 var(--brand-editorial-font);
+  text-wrap: balance;
+}
+
+.page-overview a {
+  color: var(--brand-action);
+}
+
 html {
   background: var(--bg);
   color: var(--text);

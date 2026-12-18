@@ -6,6 +6,8 @@ import './fonts.css';
 import './app.css';
 
 bootstrapRoot((root) => {
+  // React takes over the static route metadata on client navigation.
+  document.head.querySelectorAll('[data-page]').forEach((tag) => tag.remove());
   createRoot(root).render(
     <StrictMode>
       <App />
