@@ -9,6 +9,8 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
 ### Added
 - Find in the web reader and VS Code preview, including compatible editors such as Grok Build (formerly Cursor) and Antigravity: `Cmd/Ctrl+F` (or **Doclume: Find in Preview**) opens a themed bar with match count, next/previous (`Enter` / `Shift+Enter`, `F3` / `Shift+F3`), and match case / whole word / regex toggles (`Alt+C` / `Alt+W` / `Alt+R`). A short selection seeds the query, it survives source edits, and the circled × clears it without losing focus or options. Web search adds `aria-live` status ("3 of 12", "No results", "Invalid pattern") and scrollbar tick marks; at ≤880px wide the panel opens below the toolbar.
 - Search matches text inside Mermaid diagrams (hits re-resolve once an unrendered diagram renders), across inline markup such as `hello **world**`, and opens a collapsed `<details>` around the active hit, while ignoring the hidden KaTeX MathML copy and code-block chrome. Regex runs are time-limited ("Pattern too slow" instead of freezing), and whole-word search treats accented and non-Latin letters as word characters, so `caf` no longer matches inside `café`.
