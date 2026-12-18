@@ -9,6 +9,8 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-18
+
 ### Added
 - The homepage and brand kit now include readable HTML and structured data for search engines, a sitemap and Markdown links for AI assistants. Each page has its own social preview text. The reader requests no indexing and keeps document names and contents out of previews.
 
