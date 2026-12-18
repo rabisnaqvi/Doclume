@@ -22,7 +22,7 @@ test('keeps code block controls pinned while scrolling horizontally', async ({ p
     localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'scrollable-code.md' }));
   }, scrollableMarkdown);
 
-  await page.goto('/');
+  await page.goto('/read');
   await page.evaluate(() => document.fonts.ready);
 
   const reader = page.locator('main.reader');
@@ -66,7 +66,7 @@ test.describe('mobile code blocks', () => {
       localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'scrollable-code.md' }));
     }, scrollableMarkdown);
 
-    await page.goto('/');
+    await page.goto('/read');
     await page.evaluate(() => document.fonts.ready);
 
     const codeBlock = page.locator('article.markdown pre').first();
@@ -97,7 +97,7 @@ test('highlights only the resized column until the next click', async ({ page })
     localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'resizable-table.md' }));
   }, `# Column widths\n\n${resizableTableMarkdown}`);
 
-  await page.goto('/');
+  await page.goto('/read');
   await page.evaluate(() => document.fonts.ready);
 
   const wrapper = page.locator('.markdown-table-wrap').first();
@@ -141,7 +141,7 @@ test('shows resize grips under their own labels before the user hovers', async (
     localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'resizable-table.md' }));
   }, resizableTableMarkdown);
 
-  await page.goto('/');
+  await page.goto('/read');
   await page.evaluate(() => document.fonts.ready);
 
   const handles = page.locator('.markdown-table-wrap').getByRole('separator');
@@ -179,7 +179,7 @@ test('aligns headers with their authored column alignment', async ({ page }) => 
 <table><tr><th align="center">HTML head</th></tr><tr><td>HTML cell</td></tr></table>
 `);
 
-  await page.goto('/');
+  await page.goto('/read');
   await page.evaluate(() => document.fonts.ready);
 
   await expect(page.getByRole('columnheader', { name: 'Left head' })).toHaveCSS('text-align', 'left');
@@ -207,7 +207,7 @@ test('preserves neighboring widths when shrinking a column after the viewport ch
     localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'widths.md' }));
   }, '| Name | Details | Status |\n| --- | --- | --- |\n| Alpha | Bravo | Charlie |');
 
-  await page.goto('/');
+  await page.goto('/read');
   await page.evaluate(() => document.fonts.ready);
   const table = page.getByRole('table');
   const handle = table.getByRole('separator', { name: 'Resize Name column' });
@@ -234,7 +234,7 @@ test('uses automatic widths when opening another Markdown document', async ({ pa
     localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown: initialMarkdown, name: 'widths.md' }));
   }, markdown);
 
-  await page.goto('/');
+  await page.goto('/read');
   await page.evaluate(() => document.fonts.ready);
   const table = page.getByRole('table');
   const name = table.getByRole('columnheader').first();
@@ -258,7 +258,7 @@ test('keeps long inline math scrollable inside a narrowed column', async ({ page
     localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'math-table.md' }));
   }, `| Formula | Result |\n| --- | --- |\n| $${formula}$ | Ready |`);
 
-  await page.goto('/');
+  await page.goto('/read');
   const table = page.getByRole('table');
   const math = table.locator('.math-inline').first();
   await expect(math.locator('.katex')).toBeVisible();
@@ -284,7 +284,7 @@ test('renders Mermaid on first open', async ({ page }) => {
     localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'mermaid.md' }));
   }, mermaidMarkdown);
 
-  await page.goto('/');
+  await page.goto('/read');
   await page.evaluate(() => document.fonts.ready);
 
   const article = page.locator('article.markdown');
@@ -314,7 +314,7 @@ flowchart TD
   }, markdown);
 
   await page.setViewportSize({ width: 720, height: 900 });
-  await page.goto('/');
+  await page.goto('/read');
   await page.evaluate(() => document.fonts.ready);
 
   const article = page.locator('article.markdown');
@@ -515,7 +515,6 @@ test('opens an image when activated inside a table detail viewer', async ({ page
   const src = `data:image/svg+xml;base64,${image}`;
   const markdown = `| Images |\n| --- |\n| ![Thumbnail](${src}) |\n| [![Linked thumbnail](${src})](#destination) |\n\n## Destination`;
   await page.goto('/');
-  const readerUrl = page.url();
   await page.locator('input[type=file]').setInputFiles({
     name: 'table-images.md',
     mimeType: 'text/markdown',
@@ -535,7 +534,7 @@ test('opens an image when activated inside a table detail viewer', async ({ page
   await opener.click();
   await tableDialog.getByRole('link', { name: 'Linked thumbnail' }).click();
   await expect(imageDialog.getByRole('link', { name: 'Open link in a new tab' })).toHaveAttribute('href', '#destination');
-  await expect(page).toHaveURL(readerUrl);
+  await expect(page).toHaveURL('/read');
   await page.keyboard.press('Escape');
   await expect(inlineTable.getByRole('link', { name: 'Linked thumbnail' })).toBeFocused();
 });
@@ -556,12 +555,14 @@ test('keeps both ends of a wide table reachable at readable Fit', async ({ page 
   });
   const opener = page.getByRole('button', { name: 'Open full table' });
   const inlineFirst = page.getByRole('columnheader', { name: /^Column 1\b/ }).first();
+  await expect(opener).toBeVisible();
+  await expect(inlineFirst).toBeVisible();
   const openerBeforeScroll = (await opener.boundingBox())!;
   const inlineFirstBox = (await inlineFirst.boundingBox())!;
   await page.mouse.move(inlineFirstBox.x + 10, inlineFirstBox.y + 10);
   await page.mouse.wheel(10000, 0);
-  await expect.poll(async () => (await inlineFirst.boundingBox())!.x).toBeLessThan(inlineFirstBox.x - 100);
-  expect((await opener.boundingBox())!.x).toBeCloseTo(openerBeforeScroll.x, 0);
+  await expect.poll(async () => (await inlineFirst.boundingBox())?.x).toBeLessThan(inlineFirstBox.x - 100);
+  await expect.poll(async () => (await opener.boundingBox())?.x).toBeCloseTo(openerBeforeScroll.x, 0);
   await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Table detail viewer' });
   const viewportBox = (await dialog.locator('.doclume-media-viewer__viewport').boundingBox())!;
@@ -595,7 +596,7 @@ test('does not double-divider headings after horizontal rules', async ({ page })
 
 Move the CARE \`code-review\` stage from Jira comments to GitLab MR comments.`);
 
-  await page.goto('/');
+  await page.goto('/read');
   await page.evaluate(() => document.fonts.ready);
 
   const article = page.locator('article.markdown');
@@ -610,14 +611,14 @@ Move the CARE \`code-review\` stage from Jira comments to GitLab MR comments.`);
 });
 
 test('loads the sample document', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/read');
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText: async () => undefined },
     });
   });
-  await page.getByRole('button', { name: /try the sample/i }).click();
+  await page.locator('input[type=file]').setInputFiles('packages/web/public/sample.md');
 
   const reader = page.locator('main.reader');
   const firstCodeBlock = reader.locator('article.markdown pre').first();
@@ -669,7 +670,7 @@ test('opens images and tables in the accessible detail viewer', async ({ page })
     localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown: source, name: 'viewer.md' }));
   }, markdown);
 
-  await page.goto('/');
+  await page.goto('/read');
   const article = page.locator('article.markdown');
   const image = article.locator('img').first();
   await image.click();
@@ -706,7 +707,7 @@ test('opens a rendered Mermaid diagram when the SVG is clicked', async ({ page }
     localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown: source, name: 'diagram.md' }));
   }, mermaidMarkdown);
 
-  await page.goto('/');
+  await page.goto('/read');
   const diagram = page.locator('.markdown .mermaid').first();
   await expect(diagram.locator('svg')).toBeVisible();
   await diagram.locator('svg').click();
@@ -726,4 +727,294 @@ test('keeps the native checkbox label when opening HTML in a list', async ({ pag
     buffer: Buffer.from('<ul><li><input type="checkbox" id="a" disabled></li></ul>\n<label for="a">Send</label>'),
   });
   await expect(page.getByRole('checkbox')).toHaveAccessibleName('Send');
+});
+
+test('resumes the document and its reading position when returning from home', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'notes.md', mimeType: 'text/markdown',
+    buffer: Buffer.from('# Notes\n\n' + 'A page of notes.\n\n'.repeat(60) + 'Last line.'),
+  });
+  const lastLine = page.getByText('Last line.');
+  await expect(lastLine).toBeVisible();
+  await expect(page).toHaveURL('/read');
+  await lastLine.scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: /Doclume, back to start/ }).click();
+  await expect(page).toHaveURL('/');
+  await page.reload();
+  const resume = page.getByRole('main').getByRole('button', { name: 'Continue reading' }).first();
+  await resume.click();
+  await expect(lastLine).toBeInViewport();
+  await page.goto('/');
+  await expect(resume).toBeInViewport();
+  await resume.click();
+  await expect(page).toHaveURL('/read');
+  await expect(lastLine).toBeInViewport();
+  await page.getByRole('button', { name: 'Close document' }).click();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Someone has to read/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Continue reading/ })).toHaveCount(0);
+});
+
+test('opens a sample in one step when visiting for the first time', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const sample = page.getByRole('button', { name: 'Try a sample' }).first();
+  await page.getByRole('link', { name: 'Explore themes' }).click();
+  await expect(page.getByRole('region', { name: 'Library preview' })).toBeInViewport();
+  await page.goBack();
+  await expect(sample).toBeInViewport();
+  await sample.click();
+  await expect(page).toHaveURL('/read');
+  await expect(page.getByRole('heading', { name: 'The architecture of attention' })).toBeVisible();
+  await page.goBack();
+  await expect(sample).toBeInViewport();
+});
+
+test('restores the selected preview when returning to a shared themes link', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/#themes');
+  const manual = page.getByRole('button', { name: 'Manual', exact: true });
+  await expect(manual).toBeInViewport();
+  await manual.click();
+  const pin = page.getByRole('switch', { name: 'Keep this document' });
+  await pin.press('Space');
+  await page.getByRole('button', { name: 'Console', exact: true }).click();
+  await page.getByRole('button', { name: /Open in reader/ }).click();
+  await expect(page.getByTitle('Change theme')).toHaveAccessibleName(/Console/);
+  await expect(page.getByRole('heading', { name: 'Designing for midnight' })).toBeVisible();
+  await page.goBack();
+  const preview = page.getByRole('region', { name: 'Console preview' });
+  await expect(preview.getByRole('heading', { name: 'Designing for midnight' })).toBeInViewport();
+  await expect(pin).toBeChecked();
+  await pin.click();
+  await expect(preview.getByRole('heading', { name: 'Midnight departures' })).toBeInViewport();
+});
+
+test('keeps the expanded table inside the Manual preview', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Manual' }).click();
+  const preview = page.getByRole('region', { name: 'Manual preview' });
+  const expand = preview.getByRole('button', { name: 'Open full table' });
+  const header = preview.getByRole('columnheader').first();
+  const font = await header.evaluate((cell) => getComputedStyle(cell).fontFamily);
+  await expand.click();
+  const viewer = preview.getByRole('dialog', { name: 'Table detail viewer' });
+  await expect(viewer).toBeVisible();
+  await expect(header).toHaveCSS('font-family', font);
+  expect((await viewer.boundingBox())!.height).toBeLessThanOrEqual((await preview.boundingBox())!.height);
+  await page.keyboard.press('Escape');
+  await expect(expand).toBeFocused();
+  await expect(expand).toBeInViewport({ ratio: 0.99 });
+});
+
+test('returns to the same passage and theme when leaving a temporary sample', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'draft.md', mimeType: 'text/markdown',
+    buffer: Buffer.from('# Draft\n\n' + 'Another paragraph.\n\n'.repeat(60) + 'My bookmark.'),
+  });
+  const bookmark = page.getByText('My bookmark.');
+  await bookmark.scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: /Doclume, back to start/ }).click();
+  await page.getByRole('link', { name: /Explore themes/ }).first().click();
+  for (const [theme, heading] of [
+    ['Library', 'The architecture of attention'],
+    ['Lamplight', 'The last train home'],
+    ['Manual', 'Designing for midnight'],
+    ['High Contrast', 'Getting home after dark'],
+    ['Console', 'Midnight departures'],
+  ] as const) {
+    await page.getByRole('button', { name: theme, exact: true }).click();
+    const preview = page.getByRole('region', { name: theme + ' preview' });
+    await expect(preview.getByRole('heading', { name: heading })).toBeInViewport();
+  }
+  await page.getByRole('button', { name: /Open in reader/ }).click();
+  await expect(page.getByRole('heading', { name: 'Midnight departures' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByTitle('Change theme')).toHaveAccessibleName(/Console/);
+  await page.getByTitle('Change theme').click();
+  await page.getByRole('menuitemradio', { name: /Manual/ }).click();
+  await page.getByRole('button', { name: 'Back to your document' }).click();
+  await expect(bookmark).toBeInViewport();
+  await expect(page.getByTitle('Change theme')).toHaveAccessibleName(/Library/);
+  await page.reload();
+  await expect(bookmark).toBeInViewport();
+});
+
+test('keeps the document available when visiting the brand kit and navigating back', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles('tests/fixtures/basic.md');
+  const heading = page.getByRole('heading', { name: 'Basic document' });
+  await expect(heading).toBeVisible();
+  await page.getByRole('link', { name: 'Brand kit', exact: true }).click();
+  await expect(page).toHaveURL('/brand');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Brand kit' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue reading' }).click();
+  await expect(heading).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Brand kit' })).toBeVisible();
+  await page.goForward();
+  await expect(heading).toBeVisible();
+});
+
+test('shows the film player when a visitor follows the brand kit film link', async ({ page }) => {
+  await page.goto('/brand');
+  await page.getByRole('link', { name: 'Watch the film' }).click();
+  await expect(page.getByRole('button', { name: 'Play film · 0:30' })).toBeInViewport();
+});
+
+test('downloads the selected illustration when a visitor chooses a Morris pose', async ({ page }) => {
+  await page.goto('/brand');
+  await page.getByRole('button', { name: 'Asleep' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download Asleep (PNG)' }).click();
+  expect((await download).suggestedFilename()).toBe('morris-asleep.png');
+});
+
+test('returns to Morris and the top of the page when using the privacy and footer links', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/');
+  const policy = page.getByRole('button', { name: 'privacy policy' });
+  await policy.click();
+  const dialog = page.getByRole('dialog', { name: 'Privacy' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(policy).toBeFocused();
+  const footer = page.getByRole('contentinfo');
+  await footer.getByRole('button', { name: 'Privacy' }).click();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await footer.getByRole('link', { name: /Back to top/ }).click();
+  await expect(page.getByRole('heading', { name: /Someone has/ })).toBeInViewport();
+});
+
+test('opens a local document from the landing page on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/');
+  const picker = page.waitForEvent('filechooser');
+  const invitation = page.getByRole('region', { name: 'Start reading' });
+  await invitation.getByRole('button', { name: 'Open a document' }).click();
+  await (await picker).setFiles('tests/fixtures/basic.md');
+  await expect(page).toHaveURL('/read');
+  const heading = page.getByRole('heading', { name: 'Basic document' });
+  await expect(heading).toBeVisible();
+  await page.getByRole('button', { name: /Doclume, back to start/ }).click();
+  await invitation.getByRole('button', { name: 'Continue reading' }).click();
+  await expect(heading).toBeVisible();
+});
+
+test('tries Find, diagram zoom and Focus when exploring features on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#features');
+  const button = (name: RegExp) => page.getByRole('button', { name });
+  await button(/Find “Saturday”/).click();
+  const search = page.getByRole('search');
+  await expect(search.getByRole('status')).toHaveText('1 of 3');
+  await expect(search.getByRole('searchbox')).not.toBeFocused();
+  await button(/Next match/).click();
+  await expect(search.getByRole('status')).toHaveText('2 of 3');
+  await page.goBack();
+
+  await button(/See the route/).click();
+  const diagram = button(/Open diagram/i);
+  await diagram.click();
+  await button(/Zoom in/).click();
+  await page.keyboard.press('Escape');
+  await expect(diagram).toBeFocused();
+  await page.goBack();
+
+  const focus = button(/Read in Focus/);
+  await focus.click();
+  await expect(page.getByRole('heading', { name: 'The last train home' })).toBeVisible();
+  await button(/Exit focus/i).click();
+  await expect(button(/Focus mode/)).toBeVisible();
+  await page.goBack();
+  await expect(focus).toBeInViewport();
+});
+
+test('compares Markdown and finds the IDE downloads on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Raw Markdown' }).click();
+  await expect(page.getByText('# The last train home', { exact: false })).toBeVisible();
+  await expect(page.getByText('| Fri 23:58 | Sat 00:04 | 6 min |', { exact: false })).toBeVisible();
+  const divider = page.getByRole('slider', { name: 'Comparison divider' });
+  await divider.press('End');
+  await expect(divider).toHaveValue('100');
+  await page.getByRole('button', { name: 'Standard preview' }).click();
+  await expect(page.getByRole('heading', { name: 'The last train home' }).first()).toBeVisible();
+
+  await divider.press('Home');
+  const comparison = page.getByRole('region', { name: 'Doclume comparison' });
+  const expand = comparison.getByRole('button', { name: 'Open full table' });
+  await expand.click();
+  const table = comparison.getByRole('dialog', { name: 'Table detail viewer' });
+  await expect(table.getByRole('cell', { name: '6 min' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(expand).toBeFocused();
+
+  const source = page.getByRole('textbox', { name: 'Edit Markdown' });
+  const result = page.getByRole('region', { name: 'IDE preview' });
+  await source.fill('# Platform change');
+  await expect(result.getByRole('heading', { name: 'Platform change' })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset example' }).click();
+  await expect(result.getByRole('heading', { name: 'Midnight departures' })).toBeVisible();
+  await expect(source).toHaveValue(/^# Midnight departures/);
+
+  const choose = page.getByRole('button', { name: /Choose your IDE/ });
+  await choose.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('link', { name: /VS Code/ })).toHaveAttribute('href', /marketplace.visualstudio.com/);
+  await expect(dialog.getByRole('link', { name: /Open VSX/ })).toHaveAttribute('href', /open-vsx.org/);
+  await expect(dialog.getByRole('link', { name: /Suggest an IDE/ })).toHaveAttribute('href', /issues\/new/);
+  await page.keyboard.press('Escape');
+  await expect(choose).toBeFocused();
+});
+
+test('plays the short film on request when a visitor follows the hero link', async ({ page }) => {
+  const media: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'media') media.push(request.url());
+  });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Watch the film' }).click();
+  const play = page.getByRole('button', { name: 'Play film · 0:30' });
+  await expect(play).toBeInViewport();
+  expect(media).toEqual([]);
+  await play.press('Enter');
+  const film = page.getByLabel('Doclume in 30 seconds');
+  const finishFilm = () => film.evaluate((video: HTMLVideoElement) => {
+    video.currentTime = video.duration - 0.3;
+  });
+  await expect(film).toBeFocused();
+  await expect(film).toHaveJSProperty('playsInline', true);
+  await expect(film).toHaveJSProperty('muted', false);
+  await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.currentTime)).toBeGreaterThan(0);
+  await film.evaluate((video: HTMLVideoElement) => { video.muted = true; });
+  await finishFilm();
+  const invitation = page.getByRole('region', { name: 'Anyway, what are we reading?' });
+  const open = invitation.getByRole('button', { name: 'Open a document' });
+  await expect(open).toBeFocused();
+  await invitation.getByRole('button', { name: 'Replay film' }).click();
+  await expect(film).toHaveJSProperty('muted', true);
+  await expect(film).toHaveJSProperty('paused', false);
+  await finishFilm();
+  const picker = page.waitForEvent('filechooser');
+  await open.click();
+  await (await picker).setFiles('tests/fixtures/basic.md');
+  await expect(page.getByRole('heading', { name: 'Basic document' })).toBeVisible();
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByRole('button', { name: /Doclume, back to start/ }).click();
+  await play.click();
+  await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.currentTime)).toBeGreaterThan(0);
+  await finishFilm();
+  await expect(invitation.getByRole('button', { name: 'Replay film' })).toBeInViewport({ ratio: 1 });
+  await invitation.getByRole('button', { name: 'Try a sample' }).click();
+  await expect(page.getByRole('heading', { name: 'The architecture of attention' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to your document' }).click();
+  await expect(page.getByRole('heading', { name: 'Basic document' })).toBeVisible();
+  await expect(page.getByTitle('Change theme')).toHaveAccessibleName(/Library/);
 });

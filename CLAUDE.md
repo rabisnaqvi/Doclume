@@ -85,7 +85,7 @@ Snapshot baselines are committed with platform-neutral names. Update with `pnpm 
 
 ## Workflow for non-trivial changes
 
-1. Brainstorm → plan → get approval before implementing.
+1. Grill → spec (when needed) → get approval before implementing.
 2. If shared rendering changes, update `packages/core` first.
 3. Update `CHANGELOG.md` (unreleased section) for user-visible changes.
 4. Verify with the smallest relevant check before claiming done.

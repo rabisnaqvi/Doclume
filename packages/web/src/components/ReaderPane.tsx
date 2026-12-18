@@ -17,6 +17,9 @@ interface ReaderPaneProps {
   isLoading?: boolean;
   /** Narrow layout: TOC hidden — inline control to open it (no floating rail) */
   tocTriggerVisible?: boolean;
+  onTourInvite?: (start: boolean) => void;
+  onClose: () => void;
+  onReturn?: () => void;
   onShowToc?: () => void;
   contentRef: RefObject<HTMLElement | null>;
 }
@@ -65,17 +68,27 @@ function Rail({ stats, theme, isLoading = false }: { stats?: Stats; theme: Theme
 
 function ReaderPaneImpl({
   theme, stats, docName, focusMode, showRail, isLoading = false,
-  tocTriggerVisible = false, onShowToc, contentRef,
+  tocTriggerVisible = false, onShowToc, onTourInvite, onClose, onReturn, contentRef,
 }: ReaderPaneProps) {
   return (
     <>
       <main className="reader">
         {!focusMode && (
           <div className="reader__header">
+            {onReturn && (
+              <button className="reader__return btn btn--ghost" onClick={onReturn}>
+                <Icon name="chevronLeft" /> Back to your document
+              </button>
+            )}
             <div className="reader__header__title-row">
               <strong className="reader__filename" title={docName || 'Untitled'}>
                 {docName || 'Untitled'}
               </strong>
+              {!onReturn && (
+                <button className="reader__close btn btn--ghost" onClick={onClose} title="Close document" aria-label="Close document">
+                  <Icon name="close" />
+                </button>
+              )}
               {tocTriggerVisible && onShowToc && (
                 <button
                   type="button"
@@ -87,6 +100,14 @@ function ReaderPaneImpl({
                   <Icon name="chevronDown" size={14} />
                   <span>Contents</span>
                 </button>
+              )}
+              {onTourInvite && (
+                <span className="tour-invite">
+                  <button onClick={() => onTourInvite(true)}>Take a tour</button>
+                  <button aria-label="Dismiss tour invitation" onClick={() => onTourInvite(false)}>
+                    Not now
+                  </button>
+                </span>
               )}
             </div>
             <div className={`reader__header__stats-row${isLoading ? ' reader__header__stats-row--loading' : ''}`} aria-busy={isLoading || undefined}>

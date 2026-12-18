@@ -130,6 +130,7 @@ export function destroyMediaViewer(container: Element): void {
 class MediaViewerController {
   private readonly container: Element;
   private readonly document: Document;
+  private readonly viewerRoot: HTMLElement | null;
   private overlay: HTMLElement | null = null;
   private viewport: HTMLElement | null = null;
   private stage: HTMLElement | null = null;
@@ -152,6 +153,7 @@ class MediaViewerController {
   constructor(container: Element) {
     this.container = container;
     this.document = container.ownerDocument;
+    this.viewerRoot = container.closest('[data-doclume-viewer-root]');
     container.addEventListener('click', this.handleMediaActivation);
     container.addEventListener('keydown', this.handleMediaActivation);
   }
@@ -197,7 +199,7 @@ class MediaViewerController {
     };
     item.replaceWith(placeholder);
     this.zoom = 1;
-    this.lockDocumentScroll();
+    if (!this.viewerRoot) this.lockDocumentScroll();
     this.createOverlay(kind, item);
     this.stage?.append(item);
     item.dataset.viewerOpen = 'true';
@@ -222,7 +224,7 @@ class MediaViewerController {
     const overlay = this.document.createElement('div');
     overlay.className = VIEWER_CLASS;
     overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
+    if (!this.viewerRoot) overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', `${kind === 'image' ? 'Image' : kind === 'diagram' ? 'Diagram' : 'Table'} detail viewer`);
 
     const panel = this.document.createElement('div');
@@ -285,7 +287,7 @@ class MediaViewerController {
     panel.append(toolbar, viewport);
     overlay.append(panel);
     overlay.addEventListener('keydown', this.handleViewerKeyDown as EventListener);
-    (this.document.body ?? this.document.documentElement).append(overlay);
+    (this.viewerRoot ?? this.document.body ?? this.document.documentElement).append(overlay);
 
     this.overlay = overlay;
     this.viewport = viewport;
@@ -468,7 +470,7 @@ class MediaViewerController {
       this.close();
       return;
     }
-    if (event.key === 'Tab') {
+    if (!this.viewerRoot && event.key === 'Tab') {
       this.trapFocus(event);
       return;
     }
@@ -560,7 +562,7 @@ class MediaViewerController {
     this.stage = null;
     this.zoomLabel = null;
     this.status = null;
-    this.unlockDocumentScroll();
+    if (!this.viewerRoot) this.unlockDocumentScroll();
     target.item.scrollLeft = target.originalScrollLeft;
     this.target = null;
     this.pointers.clear();

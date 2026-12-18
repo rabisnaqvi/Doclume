@@ -14,13 +14,17 @@ import {
 import { FindControls, useFind, type FindApi } from '@doclume/core/react';
 import '@doclume/core/css/themes.css';
 import '@doclume/core/css/markdown.css';
+import { useReadingSession } from './use-reading-session.js';
+import { BrandKit } from './components/brand-kit.js';
 import { DocumentShell } from './components/DocumentShell.js';
+import { LandingPage } from './components/landing-page.js';
 import { Icon } from './components/Icon.js';
 import { ReaderPane } from './components/ReaderPane.js';
+import { DEFAULT_SAMPLE } from './components/sample-previews.js';
 import { Sidebar, SidebarRail } from './components/Sidebar.js';
+import engrossed from '../../../assets/brand/morris/engrossed.png';
 
 const PREFS_KEY = 'doclume-prefs-v1';
-const DOC_KEY = 'doclume-last-doc-v1';
 const FILE_EXTENSIONS = [...SUPPORTED_EXTENSIONS, '.txt'];
 const FILE_ACCEPT = [...FILE_EXTENSIONS, 'text/markdown', 'text/plain'].join(',');
 const SHORTCUTS = /Mac|iPhone|iPad/.test(navigator.platform)
@@ -59,20 +63,13 @@ function readStoredTheme(): ThemeId | null {
   }
 }
 
-function loadLastDoc(): DocState | null {
-  try {
-    const raw = localStorage.getItem(DOC_KEY);
-    return raw ? (JSON.parse(raw) as DocState) : null;
-  } catch (_) { return null; }
-}
-
-function saveLastDoc(doc: DocState): void {
-  try { localStorage.setItem(DOC_KEY, JSON.stringify(doc)); } catch (_) {}
-}
-
 /* ---------- Theme switcher ---------- */
 
-function ThemeSwitcher({ theme, onChange }: { theme: ThemeId; onChange: (id: ThemeId) => void }) {
+function ThemeSwitcher({ theme, onChange, onTour }: {
+  theme: ThemeId;
+  onChange: (id: ThemeId) => void;
+  onTour?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -107,7 +104,7 @@ function ThemeSwitcher({ theme, onChange }: { theme: ThemeId; onChange: (id: The
       closeMenu();
       return;
     }
-    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]'));
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"], [role="menuitem"]'));
     const index = items.findIndex((item) => item === e.target);
     const count = items.length;
     let next;
@@ -182,6 +179,11 @@ function ThemeSwitcher({ theme, onChange }: { theme: ThemeId; onChange: (id: The
               {gi < groups.length - 1 && <div className="theme-menu__divider" />}
             </React.Fragment>
           ))}
+          {onTour && (
+            <button role="menuitem" className="theme-option" tabIndex={-1} onClick={() => { closeMenu(); onTour(); }}>
+              <Icon name="book" /> Reader tour
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -218,42 +220,43 @@ function readInitialSidebarCollapsed(): boolean {
 /* ---------- Topbar ---------- */
 
 interface TopbarProps {
-  docName: string;
   hasDocument: boolean;
   theme: ThemeId;
+  onTour: () => void;
   onTheme: (id: ThemeId) => void;
   onOpen: () => void;
   onPaste: () => void;
   find: FindApi;
+  hasInitialQuery: boolean;
   onFocus: () => void;
   focusButton: React.Ref<HTMLButtonElement>;
   onHome: () => void;
 }
 
 function Topbar({
-  docName, hasDocument, theme, onTheme, onOpen, onPaste,
-  find, onFocus, focusButton, onHome,
+  hasDocument, theme, onTheme, onTour, onOpen, onPaste,
+  find, hasInitialQuery, onFocus, focusButton, onHome,
 }: TopbarProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const searchTrigger = useRef<HTMLButtonElement>(null);
   function closeSearch() {
-    setMobileSearchOpen(false);
+    setMobileSearch('closed');
     requestAnimationFrame(() => searchTrigger.current?.focus());
   }
 
   const narrowSearchUi = useMediaQuery(MOBILE_SEARCH_MQ);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const searchPanelOpen = !narrowSearchUi || mobileSearchOpen;
+  const [mobileSearch, setMobileSearch] = useState<'closed' | 'preview' | 'editing'>('closed');
+  const searchPanelOpen = !narrowSearchUi || mobileSearch !== 'closed';
 
   useEffect(() => {
-    if (narrowSearchUi) setMobileSearchOpen(false);
-  }, [narrowSearchUi]);
+    if (narrowSearchUi) setMobileSearch(hasInitialQuery ? 'preview' : 'closed');
+  }, [narrowSearchUi, hasInitialQuery]);
 
   useEffect(() => {
-    if (!hasDocument || !narrowSearchUi || !mobileSearchOpen) return;
+    if (!hasDocument || !narrowSearchUi || mobileSearch !== 'editing') return;
     const t = window.setTimeout(() => searchRef.current?.focus(), 0);
     return () => clearTimeout(t);
-  }, [hasDocument, narrowSearchUi, mobileSearchOpen]);
+  }, [hasDocument, narrowSearchUi, mobileSearch]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -262,7 +265,7 @@ function Topbar({
         // First press focuses the in-app search; pressing again while it is focused falls through to the browser's find.
         if (document.activeElement === searchRef.current) return;
         e.preventDefault();
-        setMobileSearchOpen(true);
+        setMobileSearch('editing');
         window.setTimeout(() => {
           searchRef.current?.focus();
           searchRef.current?.select();
@@ -277,7 +280,7 @@ function Topbar({
     <header className={`topbar${narrowSearchUi && !searchPanelOpen ? ' topbar--search-collapsed' : ''}`}>
       <div className="topbar__left">
         <button type="button" className="brand brand--button" onClick={onHome} title="Back to start" aria-label="Doclume, back to start">
-          <img src="/favicon.svg" className="brand__mark" alt=""/>
+          <span className="brand__mark" aria-hidden="true" />
           <span className="brand__title">Doclume</span>
         </button>
         <a
@@ -292,12 +295,6 @@ function Topbar({
           </svg>
           <span>Star</span>
         </a>
-        {docName && (
-          <span className="brand__crumb">
-            <span className="brand__sep">/</span>
-            <span className="brand__doc" title={docName}>{docName}</span>
-          </span>
-        )}
       </div>
 
       {hasDocument && searchPanelOpen && (
@@ -320,21 +317,21 @@ function Topbar({
               type="button"
               ref={searchTrigger}
               className="btn btn--ghost btn--search-toggle"
-              onClick={() => setMobileSearchOpen(true)}
+              onClick={() => setMobileSearch('editing')}
               aria-label="Find in document"
               title={`Find in document (${SHORTCUTS.find})`}
             >
               <Icon name="search" size={14} />
             </button>
           )}
-          <button className="btn btn--ghost btn--collapsible" onClick={onOpen} aria-label="Open file" title={`Open file (${SHORTCUTS.open})`}>
+          <button className="btn btn--ghost btn--collapsible" onClick={onOpen} aria-label="Open a document" title={`Open a document (${SHORTCUTS.open})`}>
             <Icon name="file" size={14} /> <span className="btn--collapsible-label">Open</span>
           </button>
-          <button className="btn btn--ghost btn--collapsible" onClick={onPaste} aria-label="Paste markdown" title="Paste markdown">
+          <button className="btn btn--ghost btn--collapsible" onClick={onPaste} aria-label="Paste Markdown" title="Paste Markdown">
             <Icon name="paste" size={14} /> <span className="btn--collapsible-label">Paste</span>
           </button>
         </div>
-        <ThemeSwitcher theme={theme} onChange={onTheme} />
+        <ThemeSwitcher theme={theme} onChange={onTheme} onTour={hasDocument ? onTour : undefined} />
         <button ref={focusButton} className="btn btn--focus btn--focus-toggle" onClick={onFocus} aria-label="Focus mode" title={`Focus mode (${SHORTCUTS.focus})`}>
           <Icon name="focus" size={14} /> <span className="btn--focus-text">Focus</span>
         </button>
@@ -345,24 +342,30 @@ function Topbar({
 
 /* ---------- Empty state ---------- */
 
-function EmptyState({ onOpen, onPaste, onSample }: { onOpen: () => void; onPaste: () => void; onSample: () => void }) {
+interface EmptyStateProps {
+  onOpen: () => void;
+  onPaste: () => void;
+  onSample: () => void;
+}
+
+function EmptyState({ onOpen, onPaste, onSample }: EmptyStateProps) {
   return (
     <main className="empty">
       <div className="empty__card">
-        <img src="/favicon.svg" className="empty__mark" alt="Doclume"/>
-        <h1 className="empty__title">Open a document</h1>
+        <img src={engrossed} className="empty__mark" alt="Morris the moth engrossed in a book" />
+        <h1 className="empty__title">What are we reading?</h1>
         <p className="empty__sub">
-          Drop a file here or paste Markdown. Doclume remembers your last document, theme and view settings.
+          Drop a file here or paste Markdown. We’ll keep your place in this browser.
         </p>
         <div className="empty__actions">
           <button className="btn btn--primary" onClick={onOpen}>
-            <Icon name="file" size={14} /> Open file
+            <Icon name="file" size={14} /> Open a document
           </button>
           <button className="btn" onClick={onPaste}>
-            <Icon name="paste" size={14} /> Paste markdown
+            <Icon name="paste" size={14} /> Paste Markdown
           </button>
           <button className="btn btn--ghost" onClick={onSample}>
-            <Icon name="book" size={14} /> Try the sample
+            <Icon name="book" size={14} /> Try a sample
           </button>
         </div>
         <details>
@@ -402,19 +405,19 @@ function RenderErrorState({
 }) {
   return (
     <div className="workspace-error" role="alert" aria-live="polite">
-      <h1 className="workspace-error__title">Render failed</h1>
+      <h1 className="workspace-error__title">We couldn’t open this document.</h1>
       <p className="workspace-error__text">
-        {error ? `${error}` : 'Doclume could not render this document.'}
+        {error || 'Try again or open another document.'}
       </p>
       <div className="workspace-error__actions">
         <button type="button" className="btn btn--primary workspace-error__retry" onClick={onRetry}>
           Try again
         </button>
         <button type="button" className="btn" onClick={onOpen}>
-          Open file
+          Open a document
         </button>
         <button type="button" className="btn btn--ghost" onClick={onPaste}>
-          Paste markdown
+          Paste Markdown
         </button>
       </div>
     </div>
@@ -460,7 +463,7 @@ function PasteModal({ open, onClose, onRender }: { open: boolean; onClose: () =>
     >
       <div className="modal">
         <div className="modal__head">
-          <h2 className="modal__title" id="paste-title">Paste markdown</h2>
+          <h2 className="modal__title" id="paste-title">Paste Markdown</h2>
           <button className="btn btn--ghost" onClick={onClose} aria-label="Close">
             <Icon name="close" size={14} />
           </button>
@@ -472,16 +475,16 @@ function PasteModal({ open, onClose, onRender }: { open: boolean; onClose: () =>
             className="modal__textarea"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={"# Paste your markdown here…\n\nAnything in CommonMark + GFM works."}
+            placeholder="Paste your Markdown here…"
             spellCheck={false}
           />
         </div>
         <div className="modal__foot">
-          <span className="modal__foot-hint"><kbd>{SHORTCUTS.render}</kbd> to render</span>
+          <span className="modal__foot-hint"><kbd>{SHORTCUTS.render}</kbd> to open</span>
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn" onClick={() => { setText(''); onClose(); }}>Cancel</button>
             <button className="btn btn--primary" onClick={submit} disabled={!text.trim()}>
-              Render
+              Open in reader
             </button>
           </div>
         </div>
@@ -492,26 +495,49 @@ function PasteModal({ open, onClose, onRender }: { open: boolean; onClose: () =>
 
 /* ---------- App ---------- */
 
+const TOUR_KEY = 'doclume-tour-seen';
+const TOUR_STEPS = {
+  theme: '1 of 3 · Choose a theme from the Aa menu. Try Lamplight after dark.',
+  find: '2 of 3 · Find a word on this page with the search field or magnifying glass.',
+  focus: '3 of 3 · Focus hides the controls. Try it now, then use Exit focus to bring them back.',
+};
+
+type TourState = 'invite' | 'off' | keyof typeof TOUR_STEPS;
+
+function initialTour(): TourState {
+  try { return localStorage.getItem(TOUR_KEY) ? 'off' : 'invite'; }
+  catch { return 'off'; }
+}
+
 export function App() {
-  const [{ doc, documentKey }, replaceDoc] = useReducer(
-    (previous: { doc: DocState; documentKey: number }, next: DocState) => ({
-      doc: next,
-      documentKey: previous.documentKey + 1,
-    }),
-    undefined,
-    () => ({ doc: loadLastDoc() ?? { markdown: '', name: '' }, documentKey: 0 }),
-  );
-  const [theme, setTheme] = useState<ThemeId>(() => readStoredTheme() ?? preferredThemeFromBrowserScheme());
+  const [tour, setTour] = useState(initialTour);
+  const isTourActive = tour !== 'invite' && tour !== 'off';
+
+  function answerInvitation(start: boolean) {
+    try { localStorage.setItem(TOUR_KEY, '1'); } catch { /* Keep the choice in this tab. */ }
+    setTour(start ? 'theme' : 'off');
+  }
+
+  const [renderStatus, setRenderStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const { path, doc, saved, open, close, navigate, isSample, sample } = useReadingSession(renderStatus === 'ready');
+  const home = () => navigate('/');
+  const onContinue = saved.markdown ? () => navigate('/read') : undefined;
+  const [documentKey, bumpDocumentKey] = useReducer((key: number) => key + 1, 0);
+  const [readerTheme, setReaderTheme] = useState<ThemeId>(() => readStoredTheme() ?? preferredThemeFromBrowserScheme());
   const [focusMode, setFocusMode] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [openError, setOpenError] = useState('');
   const [dragActive, setDragActive] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(readInitialSidebarCollapsed);
+  const [readerCollapsed, setReaderCollapsed] = useState(readInitialSidebarCollapsed);
+  const [sampleTheme, setSampleTheme] = useState<ThemeId>();
+  const [sampleCollapsed, setSampleCollapsed] = useState<boolean>();
+  const theme = isSample ? sampleTheme ?? sample?.theme ?? readerTheme : readerTheme;
+  const sidebarCollapsed = isSample ? sampleCollapsed ?? readerCollapsed : readerCollapsed;
+  const setSidebarCollapsed = isSample ? setSampleCollapsed : setReaderCollapsed;
   const stackedTocLayout = useMediaQuery(STACKED_TOC_MQ);
 
   const [renderVersion, bumpRenderVersion] = useReducer((v: number) => v + 1, 0);
   const [renderRetryNonce, bumpRenderRetryNonce] = useReducer((v: number) => v + 1, 0);
-  const [renderStatus, setRenderStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [renderError, setRenderError] = useState<string | null>(null);
   const [renderResult, setRenderResult] = useState<DocumentRenderResult | null>(null);
   const [activeId, setActiveId] = useState('');
@@ -522,14 +548,18 @@ export function App() {
   const setDoc = useCallback((next: DocState) => {
     setOpenError('');
     setRenderStatus('idle');
-    replaceDoc(next);
-  }, []);
+    bumpDocumentKey();
+    open(next);
+  }, [open]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    if (isSample) return;
+    setSampleTheme(undefined);
+    setSampleCollapsed(undefined);
     const prefs = loadPrefs() ?? ({} as Prefs);
     savePrefs({ ...prefs, theme, sidebarCollapsed });
-  }, [theme, sidebarCollapsed]);
+  }, [theme, sidebarCollapsed, isSample]);
 
   const toc = renderResult?.toc ?? [];
 
@@ -560,7 +590,7 @@ export function App() {
         if (ac.signal.aborted) return;
         setRenderResult(null);
         setRenderStatus('error');
-        setRenderError(err instanceof Error ? err.message : 'Render failed');
+        setRenderError(err instanceof Error ? err.message : null);
         console.error('Doclume: renderDocument failed', err);
       })
       .finally(() => {
@@ -581,13 +611,19 @@ export function App() {
     topInset: 160,
     bottomInset: 40,
   });
-  const clearFind = find.clear;
+  const setQuery = find.setQuery;
+
+  useEffect(() => {
+    if (!isTourActive) return;
+    if (focusMode || !doc.markdown) setTour('off');
+    else if (tour === 'find' && find.count > 0) setTour('focus');
+  }, [isTourActive, tour, focusMode, doc.markdown, find.count]);
 
   useEffect(() => {
     setActiveId('');
-    clearFind();
-    if (doc.markdown) saveLastDoc(doc);
-  }, [doc, clearFind]);
+    setQuery(sample?.initialQuery ?? '');
+    if (sample || !doc.markdown) setFocusMode(Boolean(sample?.startInFocus));
+  }, [doc, sample, setQuery]);
 
   useEffect(() => {
     if (!toc.length) {
@@ -634,12 +670,13 @@ export function App() {
   }, [toc]);
 
   useEffect(() => {
+    if (path === '/brand') return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'o') {
         e.preventDefault();
         fileInputRef.current?.click();
       }
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
+      if (path === '/read' && (e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         setFocusMode((f) => !f);
       }
@@ -647,9 +684,23 @@ export function App() {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [focusMode]);
+  }, [focusMode, path]);
+
+  const readFile = useCallback(async (file: File) => {
+    try {
+      const markdown = await file.text();
+      if (!markdown.trim()) {
+        setOpenError(`${file.name} is empty. Open a file with text.`);
+        return;
+      }
+      setDoc({ markdown, name: file.name });
+    } catch {
+      setOpenError(`Could not read ${file.name}. Try another file or paste the text.`);
+    }
+  }, [setDoc]);
 
   useEffect(() => {
+    if (path === '/brand') return;
     let counter = 0;
     const onDragEnter = (e: DragEvent) => { e.preventDefault(); counter++; if (e.dataTransfer?.types?.includes('Files')) setDragActive(true); };
     const onDragLeave = (e: DragEvent) => { e.preventDefault(); if (--counter <= 0) { setDragActive(false); counter = 0; } };
@@ -665,7 +716,7 @@ export function App() {
       window.removeEventListener('dragover', onDragOver);
       window.removeEventListener('drop', onDrop);
     };
-  }, []);
+  }, [path, readFile]);
 
   useLayoutEffect(() => {
     if (document.body.classList.contains('is-focus') === focusMode) return;
@@ -673,39 +724,13 @@ export function App() {
     focusButton.current?.focus({ preventScroll: true });
   }, [focusMode]);
 
-  const readFile = useCallback(async (file: File) => {
-    try {
-      const markdown = await file.text();
-      if (!markdown.trim()) {
-        setOpenError(`${file.name} is empty. Open a file with text.`);
-        return;
-      }
-      setDoc({ markdown, name: file.name });
-    } catch {
-      setOpenError(`Could not read ${file.name}. Try another file or paste the text.`);
-    }
-  }, [setDoc]);
-
-  const loadSample = useCallback(async () => {
-    try {
-      const res = await fetch('/sample.md');
-      if (!res.ok) throw new Error('Could not load sample');
-      setDoc({ markdown: await res.text(), name: 'sample.md' });
-    } catch {
-      setOpenError('Could not load the sample. Try again or open a local file.');
-    }
-  }, [setDoc]);
-
-  const goHome = useCallback(() => {
-    setDoc({ markdown: '', name: '' });
-    clearFind();
-    setActiveId('');
-    try { localStorage.removeItem(DOC_KEY); } catch (_) {}
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [clearFind, setDoc]);
+  function loadSample() {
+    setOpenError('');
+    navigate('/read', { ...DEFAULT_SAMPLE, theme: readerTheme });
+  }
 
   const renderPasted = useCallback((text: string) => {
-    setDoc({ markdown: text, name: 'Pasted markdown' });
+    setDoc({ markdown: text, name: 'Pasted Markdown' });
     setPasteOpen(false);
   }, [setDoc]);
 
@@ -726,6 +751,12 @@ export function App() {
     if (!renderResult) return null;
     return { ...renderResult.stats, headings: toc.length };
   }, [renderResult, toc]);
+
+  function onBrand(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate('/brand');
+  }
 
   const hasDocument = Boolean(doc.markdown);
   const isLoading = hasDocument && renderStatus === 'loading';
@@ -762,6 +793,9 @@ export function App() {
       )}
       <ReaderPane
         key={documentKey}
+        onTourInvite={tour === 'invite' ? answerInvitation : undefined}
+        onClose={isSample ? home : close}
+        onReturn={isSample ? onContinue : undefined}
         theme={theme}
         stats={stats ?? undefined}
         docName={doc.name}
@@ -775,23 +809,39 @@ export function App() {
     </div>
   ) : null;
 
+  if (path === '/brand') return <BrandKit onHome={home} onContinue={onContinue} />;
+
   return (
     <>
-      <DocumentShell
+      {path === '/' ? (
+        <LandingPage
+          hasDocument={Boolean(saved.markdown)}
+          onReader={() => navigate('/read')}
+          onOpen={() => fileInputRef.current?.click()}
+          onPaste={() => setPasteOpen(true)}
+          onBrand={onBrand}
+          onSample={(sample) => navigate('/read', sample)}
+        />
+      ) : <DocumentShell
         focusMode={focusMode}
         hasDocument={hasDocument}
         topbar={
           <Topbar
-            docName={doc.name}
             hasDocument={hasDocument}
             theme={theme}
-            onTheme={setTheme}
+            onTour={() => answerInvitation(true)}
+            onTheme={(id) => {
+              if (isSample) setSampleTheme(id);
+              else setReaderTheme(id);
+              if (tour === 'theme') setTour('find');
+            }}
             onOpen={() => fileInputRef.current?.click()}
             onPaste={() => setPasteOpen(true)}
             find={find}
+            hasInitialQuery={Boolean(sample?.initialQuery)}
             onFocus={() => setFocusMode(true)}
             focusButton={focusButton}
-            onHome={goHome}
+            onHome={home}
           />
         }
         focusExit={
@@ -800,17 +850,21 @@ export function App() {
           </button>
         }
         body={body}
-        emptyState={<EmptyState onOpen={() => fileInputRef.current?.click()} onPaste={() => setPasteOpen(true)} onSample={loadSample} />}
+        emptyState={
+          <EmptyState
+            onOpen={() => fileInputRef.current?.click()}
+            onPaste={() => setPasteOpen(true)}
+            onSample={loadSample}
+          />
+        }
         footer={
           <footer className="app-footer">
             <span>© {new Date().getFullYear()} Rabis Naqvi</span>
             <span className="app-footer__dot" />
-            <span>five themes, zero Comic Sans</span>
-            <span className="app-footer__dot" />
-            <span>made with AI, not by AI</span>
+            <a href="/brand" onClick={onBrand}>Brand kit</a>
           </footer>
         }
-      />
+      />}
 
       <input
         ref={fileInputRef}
@@ -819,6 +873,13 @@ export function App() {
         style={{ display: 'none' }}
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readFile(f); }}
       />
+
+      {hasDocument && !focusMode && isTourActive && (
+        <aside className="reader-tour" aria-label="Reader tour">
+          <span role="status">{TOUR_STEPS[tour]}</span>
+          <button className="btn" onClick={() => setTour('off')}>End tour</button>
+        </aside>
+      )}
 
       {hasDocument && find.ticks.length > 0 && (
         <div className="find-ticks" aria-hidden="true">

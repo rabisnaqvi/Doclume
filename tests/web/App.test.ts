@@ -26,6 +26,7 @@ describe('App', () => {
   let originalGlobalLocalStorage: PropertyDescriptor | undefined;
 
   beforeEach(() => {
+    window.history.replaceState(null, '', '/read');
     storage = {};
     const fakeStorage = {
       getItem: (key: string) => (key in storage ? storage[key] : null),
@@ -116,7 +117,7 @@ describe('App', () => {
     await vi.waitFor(() => expect(host.querySelector('.workspace-error')).not.toBeNull());
     expect(host.querySelector('.reader')).toBeNull();
     expect(host.querySelector('.reader__header__stats-row')).toBeNull();
-    expect(host.textContent).toContain('Render failed');
+    expect(host.textContent).toContain('We couldn’t open this document.');
     expect(host.textContent).toContain('Try again');
   });
 

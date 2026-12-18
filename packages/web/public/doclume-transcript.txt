@@ -1,0 +1,24 @@
+Doclume — Made for readers
+
+A 30-second film with music, on-screen text and no speech.
+
+0–4 seconds
+“Write an implementation plan.” A jaunty tune starts. Typing accelerates as a Markdown plan fills the screen. “Written in seconds. Still reading.” Sheets of paper fly past. “Plans. Specs. READMEs. Proposals.”
+
+4–8 seconds
+A notification chimes. Alex asks, “Hey, could you quickly review these?” Paper piles up around Morris the moth. The music stops. Still engrossed in his book, he pulls his tea closer. A tap, then a page turns. “Someone has to read all that Markdown.”
+
+8–13.5 seconds
+A steady beat starts. “Your current Markdown reader” and “Doclume” show the same plan, “Implementation plan: midnight departures.” The Doclume view expands and scrolls. “Did we miss the last train?”
+
+13.5–17.5 seconds
+“Find ‘00:04’.” Search highlights the time. The reader jumps to “What riders see” from the contents and opens the full table. A highlighted row shows that someone arriving at 23:58 on Friday waits six minutes for the 00:04 Saturday departure. The table closes at the same passage.
+
+17.5–21.5 seconds
+The page turns. The introduction stays in place as the reader cycles through Library, Lamplight, Manual, Console, High Contrast and back to Library. The controls slide away for Focus.
+
+21.5–28 seconds
+A train passes outside. Morris is asleep on his papers. A chime. Alex again. “One small change.” One eye opens. The opening tune returns as a guitar riff. “Everyone’s building better ways to write.” Pages rustle as Morris opens his book and studies a footnote. “We built a better way to read.”
+
+28–30 seconds
+Three notes and a final page turn. The moth logo appears above “Made for readers.”

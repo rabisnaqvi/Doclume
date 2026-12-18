@@ -296,6 +296,7 @@ export function activate(context: vscode.ExtensionContext): void {
         },
       );
 
+      panel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'images', 'icon.png');
       trackPreviewPanel(panel);
 
       const nonce = getNonce();

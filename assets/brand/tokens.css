@@ -1,0 +1,25 @@
+:root {
+  --brand-aubergine: #52102f;
+  --brand-lamplight: #f2a62b;
+  --brand-parchment: #fff9f2;
+  --brand-vellum: #fceedc;
+  --brand-ink: #291820;
+  --brand-sepia: #79656b;
+
+  --brand-background: var(--brand-parchment);
+  --brand-surface: var(--brand-vellum);
+  --brand-text: var(--brand-ink);
+  --brand-muted: var(--brand-sepia);
+  --brand-heading: var(--brand-aubergine);
+  --brand-action: var(--brand-aubergine);
+  --brand-action-text: var(--brand-parchment);
+  --brand-highlight: var(--brand-lamplight);
+  --brand-highlight-text: var(--brand-ink);
+
+  --brand-ui-font: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --brand-editorial-font: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
+  --brand-body-weight: 400;
+  --brand-heading-weight: 500;
+  --brand-action-weight: 600;
+  --brand-editorial-style: italic;
+}

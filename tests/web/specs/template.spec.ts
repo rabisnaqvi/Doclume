@@ -13,7 +13,7 @@ async function open(page: Page, markdown: string, name: string, theme = 'manual'
     },
     [markdown, name, theme],
   );
-  await page.goto('/');
+  await page.goto('/read');
   await page.addStyleTag({ content: ':root { --reader-width: 560px !important; }' });
   await page.evaluate(() => document.fonts.ready);
 }

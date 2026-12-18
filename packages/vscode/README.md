@@ -1,57 +1,39 @@
-# Doclume — Five Themes. Zero Comic Sans.
+# Doclume
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <a href="https://raw.githubusercontent.com/rabisnaqvi/doclume/main/packages/vscode/images/theme-library.png"><img src="https://raw.githubusercontent.com/rabisnaqvi/doclume/main/packages/vscode/images/theme-library.png" alt="Library theme — serif, warm cream" /></a>
-      <br /><b>Library</b> &nbsp;·&nbsp; Serif · light · warm cream
-    </td>
-    <td align="center" width="50%">
-      <a href="https://raw.githubusercontent.com/rabisnaqvi/doclume/main/packages/vscode/images/theme-lamplight.png"><img src="https://raw.githubusercontent.com/rabisnaqvi/doclume/main/packages/vscode/images/theme-lamplight.png" alt="Lamplight theme — serif, amber on dark" /></a>
-      <br /><b>Lamplight</b> &nbsp;·&nbsp; Serif · dark · amber
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <a href="https://raw.githubusercontent.com/rabisnaqvi/doclume/main/packages/vscode/images/theme-manual.png"><img src="https://raw.githubusercontent.com/rabisnaqvi/doclume/main/packages/vscode/images/theme-manual.png" alt="Manual theme — sans, clean white" /></a>
-      <br /><b>Manual</b> &nbsp;·&nbsp; Sans · light · clean
-    </td>
-    <td align="center" width="50%">
-      <a href="https://raw.githubusercontent.com/rabisnaqvi/doclume/main/packages/vscode/images/theme-console.png"><img src="https://raw.githubusercontent.com/rabisnaqvi/doclume/main/packages/vscode/images/theme-console.png" alt="Console theme — sans, dark IDE style" /></a>
-      <br /><b>Console</b> &nbsp;·&nbsp; Sans · dark · IDE-style
-    </td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2">
-      <a href="https://raw.githubusercontent.com/rabisnaqvi/doclume/main/packages/vscode/images/theme-high-contrast.png"><img src="https://raw.githubusercontent.com/rabisnaqvi/doclume/main/packages/vscode/images/theme-high-contrast.png" alt="High Contrast theme — black background, yellow accents" width="50%" /></a>
-      <br /><b>High Contrast</b> &nbsp;·&nbsp; Sans · accessibility · WCAG
-    </td>
-  </tr>
-</table>
+**Read the Markdown. Stay in your editor.**
 
----
+Your agent just wrote a twelve-page implementation plan. You should probably read it.
 
-**A markdown preview that respects typography.** Same reader as the [Doclume web app](https://doclume.rabisnaqvi.workers.dev/)—tables, diagrams, math, and footnotes look the same in the browser and beside your editor. Five hand-crafted reading themes — serif for long-form, sans for technical docs, dark and light variants, plus high contrast for accessibility. Opens beside your editor; content updates as you edit. Reading fonts ship with the extension (no external font CDN in the webview).
+![Make yourself comfortable. Morris naps beside the Console preview.](https://raw.githubusercontent.com/rabisnaqvi/doclume/main/assets/brand/marketing/extension.png)
 
-→ [GitHub](https://github.com/rabisnaqvi/doclume)
+[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=rabisnaqvi.doclume) · [Open VSX](https://open-vsx.org/extension/rabisnaqvi/doclume) · [Web reader](https://doclume.rabisnaqvi.workers.dev/)
 
----
+## Give Markdown the whole editor
 
-## Markdown
+Open a Markdown file and run **Doclume: Open in Doclume** from the Command Palette. The reader opens in a new tab in the active editor group. Your source is one tab away.
 
-The preview uses the **same reader as the [web app](https://doclume.rabisnaqvi.workers.dev/)**—what you see beside your editor matches the browser experience.
+![Midnight departures in the Console theme, with the source and reader tabs in one VS Code editor group.](https://raw.githubusercontent.com/rabisnaqvi/doclume/main/packages/vscode/images/reading.png)
 
-- **Tables & tasks** — ship specs and changelogs without fighting the layout
-- **Code blocks** — syntax-colored fences that stay readable on every theme
-- **Diagrams** — Mermaid in the preview, no round-trip to another tool
-- **Math** — crisp formulas with KaTeX
-- **Notes & glossaries** — footnotes and definition lists when the doc calls for them
+## Review alongside your source
 
----
+Drag the Doclume tab to the left edge of the editor. When the left half highlights, drop it there. Edit the Markdown on the right and watch the preview update as you type.
 
-## Themes
+Each pane scrolls independently. Keep the test cases in view while you edit the lookup further down the file.
 
-Five reading themes, two font families, both sides of dark/light:
+![The Doclume reader on the left and the editable Markdown for Midnight departures on the right.](https://raw.githubusercontent.com/rabisnaqvi/doclume/main/packages/vscode/images/reviewing.png)
+
+## Inside the reader
+
+- Find a name in a paragraph, a code block, a table or a Mermaid diagram.
+- Resize a column or open the full table without losing your place.
+- Zoom in on diagrams and images, then return to the same passage.
+- Read task lists, syntax-highlighted code, KaTeX formulas, footnotes and definition lists.
+
+The extension and the [web reader](https://doclume.rabisnaqvi.workers.dev/) share the same Markdown renderer.
+
+## Five themes. Zero Comic Sans.
+
+![The Bell Street collection in all five themes](https://raw.githubusercontent.com/rabisnaqvi/doclume/main/assets/brand/marketing/collection.png)
 
 | Theme | Mode | Best for |
 |-------|------|----------|
@@ -61,49 +43,38 @@ Five reading themes, two font families, both sides of dark/light:
 | **Console** | Sans · dark | Technical docs, IDE-style |
 | **High Contrast** | Sans | Accessibility, WCAG |
 
-**Auto mode** tracks your VS Code color theme — light workspace gets Manual, dark gets Console. Switch VS Code themes and the markdown preview follows instantly.
+**Auto** follows your editor theme. Light workspaces use Manual and dark workspaces use Console.
 
 ---
 
-## Usage
+## Get started
 
-Open any `.md`, `.prompt`, `.instructions`, `.chatagent`, or `.skill` file, or a Nunjucks / Jinja / Liquid template (`.njk`, `.j2`, `.liquid`, …), and press:
+Search for `rabisnaqvi.doclume` in Extensions and select **Install**.
 
-- **Mac:** `Cmd+K Cmd+Shift+L` (VS Code) · `Cmd+Shift+Alt+L` (Grok Build — see below)
+With a [supported file](#supported-file-types) open, use one of these shortcuts.
+
+- **Mac:** `Cmd+K Cmd+Shift+L` (VS Code) · `Cmd+Shift+Alt+L` ([Grok Build](#grok-build-formerly-cursor))
 - **Windows / Linux:** `Ctrl+K Ctrl+Shift+L` (VS Code) · `Ctrl+Shift+Alt+L` (Grok Build)
 
-Also available via:
-- Book icon in the editor toolbar (VS Code; [Grok Build (formerly Cursor)](#grok-build-formerly-cursor) may hide it by default)
-- Right-click in the editor or Explorer → **Open in Doclume**
-- Command Palette → **Doclume: Open in Doclume**
+You can also click the book icon in the editor toolbar or right-click in the editor or Explorer and choose **Open in Doclume**.
 
-### Find in the preview
+## Find in the preview
 
 With a preview tab active, press `Cmd+F` / `Ctrl+F` for the find bar (also in compatible editors such as Grok Build (formerly Cursor) and Antigravity). A selected word seeds the query.
 
 - `Enter` / `Shift+Enter` — next / previous hit · `F3` / `Shift+F3` — same, even after closing the bar · `Esc` — close
 - `Alt+C` match case · `Alt+W` whole word · `Alt+R` regular expression
-- Searches code blocks, tables and Mermaid diagram text; the query survives edits to the source
+- Your search stays active as you edit the source.
 
-If the preview isn't focused, run **Doclume: Find in Preview** from the Command Palette; it targets the preview you used last.
+If the preview isn't focused, run **Doclume: Find in Preview** from the Command Palette. It searches the preview you used last.
 
 Highlighting uses the CSS Custom Highlight API (VS Code and its compatible editors ship a Chromium that supports it).
-
-### Grok Build (formerly Cursor)
-
-**Toolbar icon missing?** Since version 2.1 (back when it was still Cursor), editor title actions are hidden by default. Open the `…` menu on the editor tab → **Configure Icon Visibility** → enable **Open in Doclume**. The command still works via palette, context menu, or the shortcut below.
-
-**`Cmd+K` does nothing?** Grok Build binds `Cmd+K` to inline edit, so the VS Code-style chord `Cmd+K` then `Cmd+Shift+L` never reaches Doclume. Use **`Cmd+Shift+Alt+L`** instead (or rebind **Doclume: Open in Doclume** in Keyboard Shortcuts).
-
-Preview opens as a tab in the active editor group and tracks edits (updates are batched briefly so typing stays smooth).
-
----
 
 ## Commands
 
 | Command | What it does |
 |---------|--------------|
-| `Doclume: Open in Doclume` | Open markdown preview in a new editor tab |
+| `Doclume: Open in Doclume` | Open Markdown preview in a new editor tab |
 | `Doclume: Select Doclume Theme…` | Pick theme from quick-pick list |
 | `Doclume: Cycle Doclume Theme` | Rotate through all themes in order |
 | `Doclume: Find in Preview` | Open the find bar in the most recently focused preview |
@@ -124,15 +95,6 @@ Settings apply workspace-wide when a workspace is open, globally otherwise.
 
 ---
 
-## Testing
-
-Run the VS Code-specific checks with:
-
-- `pnpm test:vscode:smoke`
-- `pnpm test:vscode:visual`
-- `pnpm test:vscode`
-- `pnpm --filter doclume build:webview`
-
 ## Supported file types
 
 `.md` · `.prompt` · `.instructions` · `.chatagent` · `.skill` · Nunjucks / Jinja / Liquid templates (`.njk`, `.nunjucks`, `.j2`, `.jinja`, `.jinja2`, `.liquid`, also `post.md.njk`)
@@ -141,11 +103,22 @@ Template tags are shown, never executed: `{{ … }}` and inline `{% … %}` rend
 
 ---
 
-## Why Doclume
+## Troubleshooting
 
-VS Code's built-in markdown preview is functional. Doclume is opinionated — it treats markdown as something worth reading, not just rendering. Serif fonts for prose, proper line lengths, themes that don't feel like an afterthought.
+### Grok Build (formerly Cursor)
 
----
+**Toolbar icon missing?** Since version 2.1 (back when it was still Cursor), editor title actions are hidden by default. Open the `…` menu on the editor tab → **Configure Icon Visibility** → enable **Open in Doclume**. The command still works via palette, context menu, or the shortcut below.
+
+**`Cmd+K` does nothing?** Grok Build binds `Cmd+K` to inline edit, so the VS Code-style chord `Cmd+K` then `Cmd+Shift+L` never reaches Doclume. Use **`Cmd+Shift+Alt+L`** instead (or rebind **Doclume: Open in Doclume** in Keyboard Shortcuts).
+
+## Testing
+
+Run the VS Code-specific checks with:
+
+- `pnpm test:vscode:smoke`
+- `pnpm test:vscode:visual`
+- `pnpm test:vscode`
+- `pnpm --filter doclume build:webview`
 
 ## License
 

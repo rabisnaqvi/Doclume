@@ -36,3 +36,9 @@ Use `--control-radius`, `--control-size` and `--control-gap` for related control
 ## Do's and Don'ts
 
 Check the [gallery workflow](README.md#ui-review), then repeat the interaction in both hosts. Review at 320 px, editor split widths, desktop and browser zoom. Check contrast, keyboard order, focus return, touch and screen reader feedback. Keep intentional theme differences in core. Never ship gallery code or refresh screenshots without inspecting the change.
+
+## Brand surfaces
+
+Use the [brand tokens](assets/brand/tokens.css) and original illustrations for public brand pages. Use transparent engrossed Morris in the empty reader. Add a fine parchment edge in dark themes to keep his antennae visible. Keep reader controls and documents on the selected core theme.
+
+Landing previews use the core renderer and theme styles in isolated panels. Scale their titles to the panel width so a narrow comparison still shows the opening paragraph. The standard preview uses neutral browser typography.

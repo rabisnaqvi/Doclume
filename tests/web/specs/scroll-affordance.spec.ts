@@ -13,7 +13,7 @@ async function openDocument(page: Page, theme: typeof themes[number]) {
     },
     [markdown, theme],
   );
-  await page.goto('/');
+  await page.goto('/read');
   await page.addStyleTag({ content: ':root { --reader-width: 560px !important; }' });
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('article.markdown .mermaid svg')).toBeVisible();

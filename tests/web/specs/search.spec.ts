@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
     localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown: md, name: 'search.md' }));
   }, markdown);
-  await page.goto('/');
+  await page.goto('/read');
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('article.markdown h1')).toBeVisible();
 });
@@ -140,7 +140,7 @@ test('an invalid regex shows an error state instead of hits', async ({ page }) =
 test('a catastrophic regex reports "Pattern too slow" instead of freezing the page', async ({ page }) => {
   await page.getByRole('button', { name: 'Paste' }).click();
   await page.locator('.modal__textarea').fill(`# Slow\n\n${'a'.repeat(40)}!\n`);
-  await page.getByRole('button', { name: 'Render' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Open in reader' }).click();
   await expect(page.locator('article.markdown h1')).toHaveText('Slow');
   await page.getByRole('button', { name: /regular expression/ }).click();
   await find(page, '(a+)+$');
@@ -221,7 +221,7 @@ test('clears the query when a different document loads', async ({ page }) => {
   await expect(status(page)).toHaveText(`1 of ${LANTERN_HITS}`);
   await page.getByRole('button', { name: 'Paste' }).click();
   await page.locator('.modal__textarea').fill('# Another doc\n\nNothing to see.');
-  await page.getByRole('button', { name: 'Render' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Open in reader' }).click();
   await expect(page.locator('article.markdown h1')).toHaveText('Another doc');
   await expect(searchInput(page)).toHaveValue('');
 });

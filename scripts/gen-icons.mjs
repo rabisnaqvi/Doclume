@@ -1,17 +1,8 @@
 #!/usr/bin/env node
-import { Resvg } from '@resvg/resvg-js';
-import { readFileSync, writeFileSync } from 'fs';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { copyFileSync } from 'node:fs';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const root = resolve(__dirname, '..');
+const icons = new URL('../assets/brand/icons/', import.meta.url);
+const packages = new URL('../packages/', import.meta.url);
 
-const svgPath = resolve(root, 'assets/icon.svg');
-const pngPath = resolve(root, 'packages/vscode/images/icon.png');
-
-const svg = readFileSync(svgPath, 'utf-8');
-const resvg = new Resvg(svg, { fitTo: { mode: 'width', value: 128 } });
-const png = resvg.render().asPng();
-writeFileSync(pngPath, png);
-console.log('Generated packages/vscode/images/icon.png (128×128)');
+copyFileSync(new URL('extension-128.png', icons), new URL('vscode/images/icon.png', packages));
+copyFileSync(new URL('favicon-adaptive.svg', icons), new URL('web/public/favicon.svg', packages));
