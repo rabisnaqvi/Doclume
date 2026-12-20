@@ -163,8 +163,62 @@ try {
   if (failed.length) {
     throw new Error(`Mermaid diagram(s) failed in the webview: ${failed.map((d) => `#${d.i} ${d.error}`).join('; ')}`);
   }
+
+  const primaryModifier = process.platform === 'darwin' ? 'Meta' : 'Control';
+  const sourceTab = page.locator('.tabs-container .tab[aria-label="mermaid.md"]');
+  await sourceTab.click();
+  await sourceTab.getByRole('button', { name: /Close/ }).click();
+  await until('source editor to close', async () => !(await sourceTab.isVisible().catch(() => false)));
+
+  const updatedTitle = 'External update in a webview';
+  const replacement = `${file}.tmp`;
+  fs.writeFileSync(replacement, markdown.replace('# Mermaid in a webview', `# ${updatedTitle}`));
+  fs.renameSync(replacement, file);
+  await until('external file update to reach the preview', async () => {
+    for (const frame of page.frames()) {
+      const title = await frame.locator('article.markdown h1').first().textContent().catch(() => null);
+      if (title === updatedTitle) return true;
+    }
+    return false;
+  });
+
+  await page.keyboard.press('F1');
+  await until('command palette to reopen the source editor', () => palette.isVisible());
+  await palette.fill('>View: Reopen Closed Editor');
+  const reopen = page.locator('.quick-input-widget .monaco-list-row', { hasText: 'Reopen Closed Editor' }).first();
+  await until('"View: Reopen Closed Editor" in the command palette', () => reopen.isVisible());
+  await reopen.click();
+  await until('source editor to reopen', () =>
+    page.locator('.monaco-editor .view-lines').getByText(updatedTitle).first().isVisible(),
+  );
+
+  const unsavedTitle = 'Unsaved source edit';
+  await page.locator('.monaco-editor .view-lines').getByText(updatedTitle).first().click();
+  await page.keyboard.press(`${primaryModifier}+A`);
+  await page.keyboard.insertText(`# ${unsavedTitle}\n\n${markdown}`);
+  await until('editor to show the unsaved heading', () =>
+    page.locator('.monaco-editor .view-lines').getByText(unsavedTitle).first().isVisible(),
+  );
+  await until('unsaved source edit to reach the preview', async () => {
+    for (const frame of page.frames()) {
+      const title = await frame.locator('article.markdown h1').first().textContent().catch(() => null);
+      if (title === unsavedTitle) return true;
+    }
+    return false;
+  });
+
+  fs.writeFileSync(replacement, markdown.replace('# Mermaid in a webview', '# External replacement while dirty'));
+  fs.renameSync(replacement, file);
+  await until('preview to retain unsaved source content', async () => {
+    for (const frame of page.frames()) {
+      const title = await frame.locator('article.markdown h1').first().textContent().catch(() => null);
+      if (title === unsavedTitle) return true;
+    }
+    return false;
+  });
+
   if (problems.length) throw new Error(`Webview resource or CSP errors:\n${problems.join('\n')}`);
-  console.log('webview-mermaid: all 3 diagrams rendered in a real VS Code webview');
+  console.log('webview-mermaid: diagrams rendered and external file updates reached the preview');
 } catch (error) {
   failure = error;
 } finally {

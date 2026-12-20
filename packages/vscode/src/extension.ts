@@ -303,13 +303,16 @@ export function activate(context: vscode.ExtensionContext): void {
       let theme = resolvePreviewTheme(config);
       const baseUri = panel.webview.asWebviewUri(vscode.Uri.file(path.dirname(document.fileName))).toString() + '/';
       const kind = documentKind(document);
+      const sourceUri = document.uri;
+      const sourceUriString = sourceUri.toString();
+      let sourceDocument = document;
       const initialDoc = { markdown: document.getText(), kind };
       panel.webview.html = buildWebviewHtml(panel.webview, context.extensionUri, nonce, theme, baseUri, initialDoc);
 
-      const sendUpdateNow = (): void => {
+      const sendUpdateNow = (markdown = sourceDocument.getText()): void => {
         const msg: WebviewMessage = {
           type: 'update',
-          markdown: document.getText(),
+          markdown,
           kind,
         };
         panel.webview.postMessage(msg);
@@ -317,13 +320,24 @@ export function activate(context: vscode.ExtensionContext): void {
 
       let updateTimer: ReturnType<typeof setTimeout> | undefined;
       let webviewReady = false;
-      const queueUpdate = (): void => {
+      const queueUpdate = (markdown?: string): void => {
         if (updateTimer) clearTimeout(updateTimer);
         updateTimer = setTimeout(() => {
           updateTimer = undefined;
           if (!webviewReady) return;
-          sendUpdateNow();
+          sendUpdateNow(markdown);
         }, 120);
+      };
+
+      const refreshFromDisk = async (): Promise<void> => {
+        if (sourceDocument.isDirty) return;
+        try {
+          const markdown = Buffer.from(await vscode.workspace.fs.readFile(sourceUri)).toString('utf8');
+          if (sourceDocument.isDirty) return;
+          queueUpdate(markdown);
+        } catch {
+          return;
+        }
       };
 
       const sendTheme = (id: ThemeId): void => {
@@ -342,8 +356,23 @@ export function activate(context: vscode.ExtensionContext): void {
 
       // Watch for document changes
       const docListener = vscode.workspace.onDidChangeTextDocument((e) => {
-        if (e.document === document) queueUpdate();
+        if (e.document.uri.toString() !== sourceUriString) return;
+        sourceDocument = e.document;
+        queueUpdate();
       });
+
+      // Text document events do not cover every external filesystem write.
+      const onFileChange = (): void => {
+        void refreshFromDisk();
+      };
+      const fileWatcher = sourceUri.scheme === 'file'
+        ? vscode.workspace.createFileSystemWatcher(
+            new vscode.RelativePattern(vscode.Uri.file(path.dirname(sourceUri.fsPath)), path.basename(sourceUri.fsPath)),
+          )
+        : undefined;
+      const fileChangeListener = fileWatcher?.onDidChange(onFileChange);
+      const fileCreateListener = fileWatcher?.onDidCreate(onFileChange);
+      const fileDeleteListener = fileWatcher?.onDidDelete(onFileChange);
 
       // Watch for config changes
       const configListener = vscode.workspace.onDidChangeConfiguration((e) => {
@@ -365,6 +394,10 @@ export function activate(context: vscode.ExtensionContext): void {
       panel.onDidDispose(() => {
         if (updateTimer) clearTimeout(updateTimer);
         docListener.dispose();
+        fileChangeListener?.dispose();
+        fileCreateListener?.dispose();
+        fileDeleteListener?.dispose();
+        fileWatcher?.dispose();
         configListener.dispose();
         colorThemeListener.dispose();
       });
