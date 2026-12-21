@@ -61,6 +61,8 @@ img { max-width: 100%; height: auto; display: block; }
   overflow-y: visible;
 }
 
+.vsc-viewer--padded { padding-bottom: 144px; }
+
 .vsc-empty {
   position: relative;
   z-index: 1;

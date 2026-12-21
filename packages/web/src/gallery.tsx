@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { bootstrapRoot, destroyMediaViewer, detectDocumentKind, renderDocument, THEMES, type Theme } from '@doclume/core';
-import { FindControls, useFind } from '@doclume/core/react';
+import { FeedbackPrompt, FindControls, useFind, type FeedbackPromptState } from '@doclume/core/react';
 import table from '../../../tests/fixtures/resizable-table.md?raw';
 import rich from '../../../tests/fixtures/rich.md?raw';
 import wide from '../../../tests/fixtures/scroll-affordance.md?raw';
@@ -31,11 +31,19 @@ const SEARCH_STATES = [
   { label: 'Long query', query: 'Doclume'.repeat(20) },
 ];
 
+const FEEDBACK_STATES = [
+  { label: 'None', value: '' },
+  { label: 'Initial', value: 'initial' },
+  { label: 'Thumbs up', value: 'up' },
+  { label: 'Thumbs down', value: 'down' },
+];
+
 const params = new URLSearchParams(location.search);
 
 function Gallery() {
   const [example, setExample] = useState(EXAMPLES[0].label);
   const [state, setState] = useState(SEARCH_STATES[0].label);
+  const [feedback, setFeedback] = useState('');
   const [width, setWidth] = useState('');
 
   return (
@@ -55,6 +63,12 @@ function Gallery() {
           </select>
         </label>
         <label>
+          Feedback state
+          <select value={feedback} onChange={(e) => setFeedback(e.target.value)}>
+            {FEEDBACK_STATES.map(({ label, value }) => <option key={label} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label>
           Width
           <select value={width} onChange={(e) => setWidth(e.target.value)}>
             <option value="">Fit</option>
@@ -67,7 +81,7 @@ function Gallery() {
           <iframe
             key={id}
             title={name}
-            src={`?${new URLSearchParams({ theme: id, example, state })}`}
+            src={`?${new URLSearchParams({ theme: id, example, state, feedback })}`}
             style={width ? { flex: 'none', width: Number(width) } : undefined}
           />
         ))}
@@ -80,6 +94,10 @@ function Preview({ theme }: { theme: Theme }) {
   const rootRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [isReady, setIsReady] = useState(false);
+  const feedbackParam = params.get('feedback');
+  const [feedbackPrompt, setFeedbackPrompt] = useState<FeedbackPromptState | null>(
+    feedbackParam === 'initial' || feedbackParam === 'up' || feedbackParam === 'down' ? feedbackParam : null,
+  );
   const find = useFind({ rootRef, topInset: 104, contentKey: isReady });
 
   useEffect(() => {
@@ -131,6 +149,14 @@ function Preview({ theme }: { theme: Theme }) {
         <FindControls find={find} inputRef={inputRef} label="Find in document" />
       </div>
       <article className="markdown" ref={rootRef} />
+      {feedbackPrompt && (
+        <FeedbackPrompt
+          state={feedbackPrompt}
+          onThumb={setFeedbackPrompt}
+          onDismiss={() => setFeedbackPrompt(null)}
+          onGiveFeedback={() => {}}
+        />
+      )}
     </main>
   );
 }

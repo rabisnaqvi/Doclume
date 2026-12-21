@@ -120,6 +120,10 @@ Run the VS Code-specific checks with:
 - `pnpm test:vscode`
 - `pnpm --filter doclume build:webview`
 
+## Privacy
+
+Doclume previews render locally; your documents never leave your machine. If you answer the one-time “Enjoying Doclume?” prompt in the preview, Doclume counts that single click anonymously (thumbs up or down, VS Code) to improve the reader. Nothing about your document is sent with it. The full **Doclume: Give Feedback** command only opens GitHub Discussions in your browser.
+
 ## License
 
 MIT · [rabisnaqvi](https://github.com/rabisnaqvi)

@@ -718,6 +718,7 @@ a.btn:hover { border-bottom: none; }
   min-height: 320px;
 }
 .reader__content--loading .markdown { visibility: hidden; }
+.reader__content--padded { padding-bottom: 96px; }
 .markdown-skeleton {
   position: absolute;
   inset: 0;

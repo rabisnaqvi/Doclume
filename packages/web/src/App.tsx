@@ -10,8 +10,19 @@ import {
   type DocState,
   type Prefs,
   type DocumentRenderResult,
+  type FeedbackState,
+  type FeedbackThumb,
 } from '@doclume/core';
-import { FindControls, useFind, type FindApi } from '@doclume/core/react';
+import {
+  FeedbackPrompt,
+  FindControls,
+  FEEDBACK_COMPOSER_BASE,
+  FEEDBACK_ENDPOINT_WEB,
+  feedbackComposerUrl,
+  useFeedbackTrigger,
+  useFind,
+  type FindApi,
+} from '@doclume/core/react';
 import '@doclume/core/css/themes.css';
 import '@doclume/core/css/markdown.css';
 import { PageMetadata } from './page-metadata.js';
@@ -511,6 +522,31 @@ function initialTour(): TourState {
   catch { return 'off'; }
 }
 
+const FEEDBACK_KEY = 'doclume-feedback-state-v1';
+
+function readFeedbackState(): FeedbackState | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FEEDBACK_KEY) ?? 'null') as unknown;
+    return raw === 'up' || raw === 'down' || raw === 'dismissed' ? raw : null;
+  } catch { return null; }
+}
+
+/** Anonymous thumb count only. Fire-and-forget: recording never blocks the reader. */
+function recordThumb(thumb: FeedbackThumb): void {
+  const body = JSON.stringify({ v: 1, thumb, host: 'web' });
+  try {
+    if (navigator.sendBeacon(FEEDBACK_ENDPOINT_WEB, new Blob([body], { type: 'application/json' }))) return;
+  } catch { /* fall through to fetch */ }
+  try {
+    void fetch(FEEDBACK_ENDPOINT_WEB, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body,
+      keepalive: true,
+    }).catch(() => {});
+  } catch { /* offline: the click still counts locally */ }
+}
+
 export function App() {
   const [tour, setTour] = useState(initialTour);
   const isTourActive = tour !== 'invite' && tour !== 'off';
@@ -765,6 +801,66 @@ export function App() {
 
   const hasDocument = Boolean(doc.markdown);
   const alertMessage = openError || (hasDocument && !isSample && saveWarning);
+
+  /* One-time feedback invitation: shown once per browser, settled forever. */
+  const [feedbackSettled, setFeedbackSettled] = useState<FeedbackState | null>(readFeedbackState);
+  const [feedbackAnswer, setFeedbackAnswer] = useState<FeedbackThumb | null>(null);
+  const feedbackSettledRef = useRef(feedbackSettled);
+  const feedbackShownRef = useRef(false);
+  const feedbackIdentity = `${documentKey}|${path}|${isSample ? 'sample' : doc.name}`;
+  const feedbackKeyRef = useRef(feedbackIdentity);
+
+  const settleFeedback = useCallback((state: FeedbackState) => {
+    feedbackSettledRef.current = state;
+    setFeedbackSettled(state);
+    try { localStorage.setItem(FEEDBACK_KEY, JSON.stringify(state)); } catch { /* Keep the choice in this tab. */ }
+  }, []);
+
+  // An unanswered prompt settles as dismissed on doc switch, navigation away, or unload.
+  useEffect(() => {
+    if (Object.is(feedbackKeyRef.current, feedbackIdentity)) return;
+    feedbackKeyRef.current = feedbackIdentity;
+    setFeedbackAnswer(null);
+    if (feedbackShownRef.current && !feedbackSettledRef.current) settleFeedback('dismissed');
+    feedbackShownRef.current = false;
+  }, [feedbackIdentity, settleFeedback]);
+
+  useEffect(() => {
+    const onPageHide = (): void => {
+      if (feedbackShownRef.current && !feedbackSettledRef.current) settleFeedback('dismissed');
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => window.removeEventListener('pagehide', onPageHide);
+  }, [settleFeedback]);
+
+  const feedbackTriggerShown = useFeedbackTrigger({
+    articleRef: contentRef,
+    words: stats?.words ?? 0,
+    enabled: !feedbackSettled && !isSample && !focusMode && !isTourActive && renderStatus === 'ready',
+    resetKey: documentKey,
+  });
+  useEffect(() => {
+    if (feedbackTriggerShown) feedbackShownRef.current = true;
+  }, [feedbackTriggerShown]);
+
+  const feedbackPromptVisible =
+    path === '/read' && renderStatus === 'ready' &&
+    hasDocument && !isSample && !focusMode && !isTourActive &&
+    (feedbackAnswer !== null || (!feedbackSettled && feedbackTriggerShown));
+  const onFeedbackThumb = (thumb: FeedbackThumb) => {
+    recordThumb(thumb);
+    settleFeedback(thumb);
+    setFeedbackAnswer(thumb);
+  };
+  const onFeedbackGive = () => {
+    if (!feedbackAnswer) return;
+    window.open(feedbackComposerUrl(feedbackAnswer, 'web'), '_blank', 'noopener,noreferrer');
+    setFeedbackAnswer(null);
+  };
+  const onFeedbackDismiss = () => {
+    if (feedbackAnswer) setFeedbackAnswer(null);
+    else settleFeedback('dismissed');
+  };
   const isLoading = hasDocument && renderStatus === 'loading';
   const showSidebar = !focusMode && !sidebarCollapsed && (isLoading || toc.length > 0);
   const retryRender = useCallback(() => {
@@ -808,6 +904,7 @@ export function App() {
         focusMode={focusMode}
         showRail={showSidebar}
         isLoading={isLoading}
+        promptOpen={feedbackPromptVisible}
         tocTriggerVisible={stackedTocLayout && sidebarCollapsed && toc.length > 0}
         onShowToc={() => setSidebarCollapsed(false)}
         contentRef={contentRef}
@@ -869,6 +966,8 @@ export function App() {
           <footer className="app-footer">
             <span>© {new Date().getFullYear()} <a href={PROFILE} target="_blank" rel="noopener noreferrer">Rabis Naqvi</a></span>
             <span className="app-footer__dot" />
+            <a href={FEEDBACK_COMPOSER_BASE} target="_blank" rel="noopener noreferrer">Give feedback</a>
+            <span className="app-footer__dot" />
             <a href="/brand" onClick={onBrand}>Brand kit</a>
           </footer>
         }
@@ -887,6 +986,16 @@ export function App() {
           <span role="status">{TOUR_STEPS[tour]}</span>
           <button className="btn" onClick={() => setTour('off')}>End tour</button>
         </aside>
+      )}
+
+      {feedbackPromptVisible && (
+        <FeedbackPrompt
+          state={feedbackAnswer ?? 'initial'}
+          onThumb={onFeedbackThumb}
+          onDismiss={onFeedbackDismiss}
+          onGiveFeedback={onFeedbackGive}
+          returnFocusRef={contentRef}
+        />
       )}
 
       {hasDocument && find.ticks.length > 0 && (

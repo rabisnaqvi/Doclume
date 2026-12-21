@@ -325,6 +325,10 @@ export function LandingPage({ hasDocument, onReader, onOpen, onPaste, onSample, 
           Use Close document in the reader to remove the saved copy. Remote images in a document may contact
           their original hosts.
         </p>
+        <p>
+          If you answer the one-time “Enjoying Doclume?” prompt, Doclume counts that single click
+          anonymously to improve the reader. Nothing about your document is sent with it.
+        </p>
       </dialog>
     </div>
   );

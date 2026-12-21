@@ -1,9 +1,19 @@
 import { readFileSync } from 'node:fs';
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { inspectTableMatch } from '../../table-journey';
 
+const longMarkdown = [
+  '# Long read',
+  '',
+  ...Array.from({ length: 60 }, (_, i) => [
+    `## Section ${i + 1}`,
+    '',
+    'Doclume renders Markdown locally in your browser without sending the document anywhere else at all today.',
+    '',
+  ].join('')),
+].join('\n');
 const scrollableMarkdown = readFileSync('tests/fixtures/scrollable-code.md', 'utf8');
 const mermaidMarkdown = readFileSync('tests/fixtures/mermaid.md', 'utf8');
 const resizableTableMarkdown = readFileSync('tests/fixtures/resizable-table.md', 'utf8');
@@ -14,6 +24,129 @@ test('keeps the matched row and search options when returning from table detail'
   await page.locator('input[type=file]').setInputFiles('tests/fixtures/resizable-table.md');
   await expect(page.getByRole('cell', { name: 'Alpha' })).toBeVisible();
   await inspectTableMatch(page);
+});
+
+test('invites feedback once after a long read, records the thumb, then never again', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript((markdown) => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'long.md' }));
+    const w = window as unknown as { __beacons: string[]; navigator: Navigator };
+    w.__beacons = [];
+    w.navigator.sendBeacon = (url: string | URL, data?: BodyInit | null) => {
+      if (data instanceof Blob) void data.text().then((text) => w.__beacons.push(`${String(url)} ${text}`));
+      return true;
+    };
+  }, longMarkdown);
+
+  await page.goto('/read');
+  await expect(page.locator('article.markdown')).toContainText('Section 60');
+
+  await page.clock.fastForward(1_000);
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  // Playwright's clock fires an interval once per fastForward call; step through the dwell.
+  for (let i = 0; i < 92; i++) await page.clock.fastForward(500);
+
+  const prompt = page.getByRole('region', { name: 'Feedback' });
+  await expect(prompt).toBeVisible();
+  await expect(prompt).toContainText('Enjoying Doclume?');
+
+  await prompt.getByRole('button', { name: 'Not enjoying Doclume' }).click();
+  await expect(prompt).toContainText('Sorry to hear that');
+  await expect(prompt.getByRole('button', { name: /Give feedback/ })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __beacons: string[] }).__beacons[0] ?? ''))
+    .toContain('{\"v\":1,\"thumb\":\"down\",\"host\":\"web\"}');
+
+  await page.reload();
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await page.clock.fastForward(46_000);
+  await expect(page.getByRole('region', { name: 'Feedback' })).toBeHidden();
+});
+
+async function loadLongDoc(page: Page): Promise<void> {
+  await page.clock.install();
+  await page.addInitScript((markdown) => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'long.md' }));
+  }, longMarkdown);
+  await page.goto('/read');
+  await expect(page.locator('article.markdown')).toContainText('Section 60');
+}
+
+async function showPrompt(page: Page): Promise<void> {
+  const prompt = page.getByRole('region', { name: 'Feedback' });
+  for (let i = 0; i < 20; i++) {
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+    await page.clock.fastForward(500);
+    if (await prompt.isVisible()) return;
+  }
+  await expect(prompt).toBeVisible();
+}
+
+test('feedback footer link present, and dismiss settles the prompt forever', async ({ page }) => {
+  await loadLongDoc(page);
+
+  const footerLink = page.getByRole('link', { name: 'Give feedback' });
+  await expect(footerLink).toBeVisible();
+  expect(await footerLink.getAttribute('href')).toContain('discussions/new?category=feedback');
+
+  await showPrompt(page);
+  await page.getByRole('button', { name: 'Dismiss feedback prompt' }).click();
+  await expect(page.getByRole('region', { name: 'Feedback' })).toBeHidden();
+
+  await page.reload();
+  await showPrompt(page).catch(() => {});
+  await expect(page.getByRole('region', { name: 'Feedback' })).toBeHidden();
+});
+
+test('switching documents settles an unanswered feedback prompt', async ({ page }) => {
+  await loadLongDoc(page);
+  await showPrompt(page);
+
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'second.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(longMarkdown),
+  });
+  await expect(page.getByRole('region', { name: 'Feedback' })).toBeHidden();
+
+  await page.reload();
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  for (let i = 0; i < 4; i++) await page.clock.fastForward(500);
+  await expect(page.getByRole('region', { name: 'Feedback' })).toBeHidden();
+});
+
+test('never invites feedback for a short document', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown: '# Short\n\nTiny doc.', name: 'short.md' }));
+  });
+  await page.goto('/read');
+  await expect(page.locator('article.markdown')).toContainText('Tiny doc.');
+
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  for (let i = 0; i < 92; i++) await page.clock.fastForward(500);
+  await expect(page.getByRole('region', { name: 'Feedback' })).toBeHidden();
+});
+
+test('Give feedback opens the prefilled GitHub composer for thumbs up', async ({ page }) => {
+  await loadLongDoc(page);
+  await showPrompt(page);
+
+  const prompt = page.getByRole('region', { name: 'Feedback' });
+  await prompt.getByRole('button', { name: 'Enjoying Doclume', exact: true }).click();
+  await expect(prompt).toContainText('Glad it helps');
+
+  const popupPromise = page.waitForEvent('popup');
+  await prompt.getByRole('button', { name: /Give feedback/ }).click();
+  const popup = await popupPromise;
+  // Logged-out browsers detour via /login?return_to=<encoded composer URL>; decode once either way.
+  await expect.poll(() => decodeURIComponent(popup.url())).toContain('discussions/new?category=feedback&body=');
+  const body = decodeURIComponent(popup.url()).split('&body=')[1]!;
+  expect(decodeURIComponent(body)).toContain('What worked well while reading in Doclume.\n\nHost - web');
+  await popup.close();
 });
 
 test('keeps code block controls pinned while scrolling horizontally', async ({ page }) => {

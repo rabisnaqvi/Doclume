@@ -1,0 +1,75 @@
+/* Feedback invitation — one-time "Enjoying Doclume?" prompt, shared by both hosts. */
+
+.feedback-prompt {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--control-gap);
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 8px 8px 8px 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  box-shadow: var(--shadow);
+  font: 14px/1.35 var(--ui-font);
+  animation: feedback-prompt-in 160ms ease-out;
+}
+
+@keyframes feedback-prompt-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.feedback-prompt__text { flex: 1; min-width: 0; }
+
+.feedback-prompt__actions { display: flex; gap: var(--control-gap); flex: none; }
+
+.feedback-prompt button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  width: var(--control-size);
+  height: var(--control-size);
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
+  cursor: pointer;
+}
+
+.feedback-prompt button:hover { color: var(--text); background: var(--surface-2); }
+.feedback-prompt button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 0;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.feedback-prompt button.feedback-prompt__give {
+  width: auto;
+  padding: 0 12px;
+  color: var(--accent-contrast);
+  background: var(--accent);
+  font: 600 14px/1 var(--ui-font);
+  white-space: nowrap;
+}
+
+.feedback-prompt button.feedback-prompt__give:hover { color: var(--accent-contrast); background: var(--accent); text-decoration: underline; }
+.feedback-prompt button.feedback-prompt__give:focus-visible { color: var(--accent-contrast); background: var(--accent); }
+
+@media (pointer: coarse) {
+  .feedback-prompt button { width: 40px; height: 40px; }
+  .feedback-prompt button.feedback-prompt__give { width: auto; height: 40px; }
+}
+
+@media (max-width: 480px) {
+  .feedback-prompt { left: 12px; right: 12px; max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feedback-prompt { animation: none; }
+}

@@ -4,6 +4,7 @@
 
 @import 'katex/dist/katex.min.css';
 @import './find.css';
+@import './feedback.css';
 
 .markdown {
   color: var(--text);
