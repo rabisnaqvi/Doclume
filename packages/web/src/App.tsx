@@ -15,7 +15,7 @@ import { FindControls, useFind, type FindApi } from '@doclume/core/react';
 import '@doclume/core/css/themes.css';
 import '@doclume/core/css/markdown.css';
 import { PageMetadata } from './page-metadata.js';
-import { GITHUB } from './project-links.js';
+import { GITHUB, PROFILE } from './project-links.js';
 import { useReadingSession } from './use-reading-session.js';
 import { BrandKit } from './components/brand-kit.js';
 import { DocumentShell } from './components/DocumentShell.js';
@@ -867,7 +867,7 @@ export function App() {
         }
         footer={
           <footer className="app-footer">
-            <span>© {new Date().getFullYear()} Rabis Naqvi</span>
+            <span>© {new Date().getFullYear()} <a href={PROFILE} target="_blank" rel="noopener noreferrer">Rabis Naqvi</a></span>
             <span className="app-footer__dot" />
             <a href="/brand" onClick={onBrand}>Brand kit</a>
           </footer>

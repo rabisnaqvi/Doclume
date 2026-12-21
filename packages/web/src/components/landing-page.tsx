@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEventHandler } from 'react';
-import { GITHUB, MARKETPLACE, OPEN_VSX } from '../project-links.js';
+import { GITHUB, MARKETPLACE, OPEN_VSX, PROFILE } from '../project-links.js';
 import type { Sample } from '../use-reading-session.js';
 import { Comparison, DEFAULT_SAMPLE, getSample, IdeExample, ThemeShowcase } from './sample-previews.js';
 import logo from '../../../../assets/brand/logos/doclume.svg';
@@ -302,6 +302,7 @@ export function LandingPage({ hasDocument, onReader, onOpen, onPaste, onSample, 
             Brand kit
           </a>
           <a href={`${GITHUB}/blob/main/CHANGELOG.md`}>Changelog</a>
+          <a href={PROFILE}>Built by Rabis Naqvi</a>
           <button onClick={showPrivacy}>Privacy</button>
         </div>
         <span>
