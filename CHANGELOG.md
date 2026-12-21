@@ -9,6 +9,8 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-21
+
 ### Fixed
 - VS Code previews now follow supported documents changed by agents or other tools outside the editor, including atomic file replacements, without overwriting unsaved source edits.
 
