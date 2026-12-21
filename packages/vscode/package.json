@@ -2,7 +2,7 @@
   "name": "doclume",
   "displayName": "Doclume",
   "description": "Read Markdown in its own tab or beside your source. Live preview, five themes, searchable diagrams and resizable tables.",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "publisher": "rabisnaqvi",
   "license": "MIT",
   "repository": {
@@ -46,7 +46,8 @@
     "onLanguage:liquid",
     "onCommand:doclume.selectTheme",
     "onCommand:doclume.cycleTheme",
-    "onCommand:doclume.find"
+    "onCommand:doclume.find",
+    "onCommand:doclume.giveFeedback"
   ],
   "icon": "images/icon.png",
   "main": "./dist/extension.js",
@@ -75,6 +76,12 @@
         "title": "Find in Preview",
         "category": "Doclume",
         "icon": "$(search)"
+      },
+      {
+        "command": "doclume.giveFeedback",
+        "title": "Give Feedback",
+        "category": "Doclume",
+        "icon": "$(comment-discussion)"
       }
     ],
     "keybindings": [
@@ -146,6 +153,9 @@
         },
         {
           "command": "doclume.find"
+        },
+        {
+          "command": "doclume.giveFeedback"
         }
       ]
     },

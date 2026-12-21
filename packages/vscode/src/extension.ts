@@ -3,14 +3,34 @@ import * as path from 'path';
 import * as fs from 'fs';
 import {
   THEMES,
+  FEEDBACK_COMPOSER_BASE,
+  FEEDBACK_ENDPOINT,
   detectDocumentKind,
+  feedbackComposerUrl,
   isSupportedFilename,
   type DocumentKind,
+  type FeedbackState,
+  type FeedbackThumb,
   type ThemeId,
   type WebviewMessage,
 } from '@doclume/core';
 
-type InitialDoc = { markdown: string; kind: DocumentKind };
+type InitialDoc = { markdown: string; kind: DocumentKind; feedbackState?: FeedbackState };
+
+const FEEDBACK_STATE_KEY = 'doclume.feedbackState';
+const FEEDBACK_STATES: ReadonlySet<string> = new Set(['up', 'down', 'dismissed']);
+const FEEDBACK_THUMBS: ReadonlySet<string> = new Set(['up', 'down']);
+
+/** Anonymous thumb count only. Fire-and-forget from the extension host. */
+function recordThumb(thumb: FeedbackThumb): void {
+  try {
+    void fetch(FEEDBACK_ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ v: 1, thumb, host: 'vscode' }),
+    }).catch(() => {});
+  } catch { /* offline: the click still counts locally */ }
+}
 
 /** Serialise data for embedding in a <script> tag (HTML + JS-in-script safe). */
 function safeJson(doc: InitialDoc, theme: string): string {
@@ -273,6 +293,9 @@ async function findInPreview(): Promise<void> {
 
 export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
+    vscode.commands.registerCommand('doclume.giveFeedback', async () => {
+      await vscode.env.openExternal(vscode.Uri.parse(FEEDBACK_COMPOSER_BASE));
+    }),
     vscode.commands.registerCommand('doclume.find', findInPreview),
     vscode.commands.registerCommand('doclume.selectTheme', selectDoclumeTheme),
     vscode.commands.registerCommand('doclume.cycleTheme', cycleDoclumeTheme),
@@ -306,7 +329,12 @@ export function activate(context: vscode.ExtensionContext): void {
       const sourceUri = document.uri;
       const sourceUriString = sourceUri.toString();
       let sourceDocument = document;
-      const initialDoc = { markdown: document.getText(), kind };
+      const rawFeedbackState = context.globalState.get<string>(FEEDBACK_STATE_KEY);
+      const feedbackState =
+        rawFeedbackState !== undefined && FEEDBACK_STATES.has(rawFeedbackState)
+          ? (rawFeedbackState as FeedbackState)
+          : undefined;
+      const initialDoc: InitialDoc = { markdown: document.getText(), kind, feedbackState };
       panel.webview.html = buildWebviewHtml(panel.webview, context.extensionUri, nonce, theme, baseUri, initialDoc);
 
       const sendUpdateNow = (markdown = sourceDocument.getText()): void => {
@@ -345,12 +373,29 @@ export function activate(context: vscode.ExtensionContext): void {
         panel.webview.postMessage(msg);
       };
 
+      let feedbackShownPending = false;
+      let feedbackSettled = feedbackState !== undefined;
+
       // Send initial content once webview signals ready
       panel.webview.onDidReceiveMessage((msg) => {
         if (msg.type === 'ready') {
           webviewReady = true;
           sendTheme(theme);
           sendUpdateNow();
+        } else if (msg.type === 'feedback-shown') {
+          feedbackShownPending = true;
+        } else if (msg.type === 'feedback-settled' && FEEDBACK_STATES.has(msg.state)) {
+          // Another panel may have settled already; never overwrite or double-record.
+          const alreadySettled =
+            feedbackSettled || context.globalState.get(FEEDBACK_STATE_KEY) !== undefined;
+          feedbackSettled = true;
+          feedbackShownPending = false;
+          if (!alreadySettled) {
+            void context.globalState.update(FEEDBACK_STATE_KEY, msg.state);
+            if (FEEDBACK_THUMBS.has(msg.state)) recordThumb(msg.state as FeedbackThumb);
+          }
+        } else if (msg.type === 'feedback-open' && FEEDBACK_THUMBS.has(msg.thumb)) {
+          void vscode.env.openExternal(vscode.Uri.parse(feedbackComposerUrl(msg.thumb, 'vscode')));
         }
       });
 
@@ -392,6 +437,12 @@ export function activate(context: vscode.ExtensionContext): void {
       });
 
       panel.onDidDispose(() => {
+        if (
+          feedbackShownPending && !feedbackSettled &&
+          context.globalState.get(FEEDBACK_STATE_KEY) === undefined
+        ) {
+          void context.globalState.update(FEEDBACK_STATE_KEY, 'dismissed');
+        }
         if (updateTimer) clearTimeout(updateTimer);
         docListener.dispose();
         fileChangeListener?.dispose();

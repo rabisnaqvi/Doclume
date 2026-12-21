@@ -26,6 +26,13 @@ import {
 
 export { FindControls, FIND_TOGGLES, findToggleForKey } from './find-controls.js';
 export { ClearSearchButton } from './clear-search-button.js';
+export { FeedbackPrompt, useFeedbackTrigger, type FeedbackPromptState } from './feedback-prompt.js';
+export {
+  FEEDBACK_COMPOSER_BASE,
+  FEEDBACK_ENDPOINT,
+  FEEDBACK_ENDPOINT_WEB,
+  feedbackComposerUrl,
+} from './feedback.js';
 
 const DEBOUNCE_MS = 150;
 

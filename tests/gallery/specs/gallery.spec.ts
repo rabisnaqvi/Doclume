@@ -17,6 +17,36 @@ test('clearing a search returns focus to the field in each theme', async ({ page
   }
 });
 
+test('shows feedback prompt states across themes', async ({ page }) => {
+  await page.goto('/gallery.html');
+  await page.getByLabel('Feedback state').selectOption({ label: 'Thumbs up' });
+
+  for (const theme of THEMES) {
+    const preview = page.getByTitle(theme.name, { exact: true }).contentFrame();
+    const prompt = preview.getByRole('region', { name: 'Feedback' });
+    await expect(prompt).toContainText('Glad it helps');
+    await expect(prompt.getByRole('button', { name: /Give feedback/ })).toBeVisible();
+  }
+
+  await page.getByLabel('Feedback state').selectOption({ label: 'Thumbs down' });
+
+  for (const theme of THEMES) {
+    const preview = page.getByTitle(theme.name, { exact: true }).contentFrame();
+    const prompt = preview.getByRole('region', { name: 'Feedback' });
+    await expect(prompt).toContainText('Sorry to hear that');
+    await expect(prompt.getByRole('button', { name: /Give feedback/ })).toBeVisible();
+  }
+
+  await page.getByLabel('Feedback state').selectOption({ label: 'Initial' });
+  for (const theme of THEMES) {
+    const preview = page.getByTitle(theme.name, { exact: true }).contentFrame();
+    const prompt = preview.getByRole('region', { name: 'Feedback' });
+    await expect(prompt).toContainText('Enjoying Doclume?');
+    await expect(prompt.getByRole('button', { name: 'Enjoying Doclume', exact: true })).toBeVisible();
+    await expect(prompt.getByRole('button', { name: 'Not enjoying Doclume', exact: true })).toBeVisible();
+  }
+});
+
 test('switching examples keeps the same narrow error state across themes', async ({ page }) => {
   await page.goto('/gallery.html');
   await page.getByLabel('Width').selectOption({ label: '360 px' });

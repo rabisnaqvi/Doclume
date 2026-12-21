@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 const styles = [
   'packages/core/css/find.css',
+  'packages/core/css/feedback.css',
   'packages/web/src/app.css',
   'packages/vscode/src/webview/viewer.css',
   'packages/web/src/gallery.css',

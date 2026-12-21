@@ -48,9 +48,18 @@ export interface Prefs {
   sidebarCollapsed: boolean;
 }
 
+export type FeedbackHost = 'web' | 'vscode';
+export type FeedbackThumb = 'up' | 'down';
+/** Settled feedback-prompt state, persisted per host. Absent means unseen. */
+export type FeedbackState = FeedbackThumb | 'dismissed';
+
 export type WebviewMessage =
   | { type: 'update'; markdown: string; kind: DocumentKind }
   | { type: 'theme'; id: ThemeId }
   | { type: 'find' };
 
-export type HostMessage = { type: 'ready' };
+export type HostMessage =
+  | { type: 'ready' }
+  | { type: 'feedback-shown' }
+  | { type: 'feedback-settled'; state: FeedbackState }
+  | { type: 'feedback-open'; thumb: FeedbackThumb };

@@ -4,11 +4,13 @@ import {
   renderDocument,
   destroyMediaViewer,
   type DocumentKind,
+  type FeedbackState,
+  type FeedbackThumb,
   type ThemeId,
   type WebviewMessage,
   type HostMessage,
 } from '@doclume/core';
-import { useFind } from '@doclume/core/react';
+import { FeedbackPrompt, useFeedbackTrigger, useFind } from '@doclume/core/react';
 import { FindBar } from './FindBar.js';
 import '@doclume/core/css/themes.css';
 import '@doclume/core/css/markdown.css';
@@ -20,7 +22,7 @@ declare function acquireVsCodeApi(): { postMessage(msg: unknown): void };
 
 declare global {
   interface Window {
-    __DOCLUME_INIT__?: { markdown: string; kind?: DocumentKind; theme: ThemeId };
+    __DOCLUME_INIT__?: { markdown: string; kind?: DocumentKind; theme: ThemeId; feedbackState?: FeedbackState };
   }
 }
 
@@ -37,6 +39,9 @@ export function Viewer() {
   const contentRef = useRef<HTMLElement>(null);
   const [renderVersion, bumpRenderVersion] = useReducer((v: number) => v + 1, 0);
   const [findOpen, setFindOpen] = useState(false);
+  const [words, setWords] = useState(0);
+  const [feedbackAnswer, setFeedbackAnswer] = useState<FeedbackThumb | null>(null);
+  const [feedbackSettled, setFeedbackSettled] = useState<FeedbackState | null>(init?.feedbackState ?? null);
   const [focusNonce, bumpFocusNonce] = useReducer((v: number) => v + 1, 0);
 
   // Highlights and hit counting only run while the bar is open; the query survives closing.
@@ -67,6 +72,41 @@ export function Viewer() {
     setFindOpen(false);
     (document.activeElement as HTMLElement | null)?.blur();
   }, []);
+
+  const feedbackShown = useFeedbackTrigger({
+    articleRef: contentRef,
+    words,
+    enabled: !feedbackSettled && Boolean(markdown),
+  });
+  useEffect(() => {
+    if (feedbackShown && !feedbackSettled) {
+      const msg: HostMessage = { type: 'feedback-shown' };
+      vscode?.postMessage(msg);
+    }
+  }, [feedbackShown, feedbackSettled]);
+
+  const onFeedbackThumb = (thumb: FeedbackThumb) => {
+    const msg: HostMessage = { type: 'feedback-settled', state: thumb };
+    vscode?.postMessage(msg);
+    setFeedbackSettled(thumb);
+    setFeedbackAnswer(thumb);
+  };
+  const onFeedbackDismiss = () => {
+    if (feedbackAnswer) {
+      setFeedbackAnswer(null);
+      return;
+    }
+    const msg: HostMessage = { type: 'feedback-settled', state: 'dismissed' };
+    vscode?.postMessage(msg);
+    setFeedbackSettled('dismissed');
+  };
+  const onFeedbackGive = () => {
+    if (!feedbackAnswer) return;
+    const msg: HostMessage = { type: 'feedback-open', thumb: feedbackAnswer };
+    vscode?.postMessage(msg);
+    setFeedbackAnswer(null);
+  };
+  const feedbackPromptVisible = feedbackAnswer !== null || (!feedbackSettled && feedbackShown);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -125,8 +165,12 @@ export function Viewer() {
     const ac = new AbortController();
     const container = contentRef.current;
 
-    void renderDocument(container, markdown, themeObj, ac.signal, { kind }).catch((err) => {
+    setWords(0);
+    void renderDocument(container, markdown, themeObj, ac.signal, { kind }).then((result) => {
+      if (result && !ac.signal.aborted) setWords(result.stats.words);
+    }).catch((err) => {
       if (ac.signal.aborted) return;
+      setWords(0);
       console.error('Doclume: renderDocument failed', err);
       container.innerHTML = '<p><strong>Render failed.</strong> Open Developer Tools console for details.</p>';
     }).finally(() => {
@@ -148,12 +192,22 @@ export function Viewer() {
   }
 
   return (
-    <div className="vsc-viewer">
+    <div className={`vsc-viewer${feedbackPromptVisible ? ' vsc-viewer--padded' : ''}`}>
       {findOpen && <FindBar find={find} onClose={closeFind} focusNonce={focusNonce} />}
       <article
         ref={contentRef}
         className="markdown"
+        tabIndex={-1}
       />
+      {feedbackPromptVisible && (
+        <FeedbackPrompt
+          state={feedbackAnswer ?? 'initial'}
+          onThumb={onFeedbackThumb}
+          onDismiss={onFeedbackDismiss}
+          onGiveFeedback={onFeedbackGive}
+          returnFocusRef={contentRef}
+        />
+      )}
     </div>
   );
 }

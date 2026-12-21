@@ -17,6 +17,8 @@ interface ReaderPaneProps {
   isLoading?: boolean;
   /** Narrow layout: TOC hidden — inline control to open it (no floating rail) */
   tocTriggerVisible?: boolean;
+  /** Reserve scroll room so the floating feedback prompt never covers the last lines. */
+  promptOpen?: boolean;
   onTourInvite?: (start: boolean) => void;
   onClose: () => void;
   onReturn?: () => void;
@@ -68,7 +70,7 @@ function Rail({ stats, theme, isLoading = false }: { stats?: Stats; theme: Theme
 
 function ReaderPaneImpl({
   theme, stats, docName, focusMode, showRail, isLoading = false,
-  tocTriggerVisible = false, onShowToc, onTourInvite, onClose, onReturn, contentRef,
+  tocTriggerVisible = false, promptOpen = false, onShowToc, onTourInvite, onClose, onReturn, contentRef,
 }: ReaderPaneProps) {
   return (
     <>
@@ -127,7 +129,7 @@ function ReaderPaneImpl({
             </div>
           </div>
         )}
-        <div className={`reader__content${isLoading ? ' reader__content--loading' : ''}`} aria-busy={isLoading || undefined}>
+        <div className={`reader__content${isLoading ? ' reader__content--loading' : ''}${promptOpen ? ' reader__content--padded' : ''}`} aria-busy={isLoading || undefined}>
           <div className={`skeleton markdown-skeleton${isLoading ? '' : ' markdown-skeleton--hidden'}`} aria-hidden="true">
             <div className="skeleton markdown-skeleton__line markdown-skeleton__line--title" />
             <div className="skeleton markdown-skeleton__line" />
@@ -136,7 +138,7 @@ function ReaderPaneImpl({
             <div className="skeleton markdown-skeleton__line markdown-skeleton__line--wide" />
             <div className="skeleton markdown-skeleton__line markdown-skeleton__line--narrow" />
           </div>
-          <article ref={contentRef} className="markdown" />
+          <article ref={contentRef} className="markdown" tabIndex={-1} />
         </div>
       </main>
       {!focusMode && showRail && <Rail stats={stats} theme={theme} isLoading={isLoading} />}
