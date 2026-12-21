@@ -9,6 +9,8 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-21
+
 ### Added
 - After you finish a substantial document (or read halfway for a while), Doclume now asks once "Enjoying Doclume?" in the web reader and VS Code preview. Thumbs up or down leads to a prefilled GitHub Discussions feedback post, the click is counted anonymously (nothing about your document is sent), and dismissing or answering settles the prompt forever on that device. **Give feedback** is also available as a permanent footer link on the web and as the **Doclume: Give Feedback** command in VS Code.
 
