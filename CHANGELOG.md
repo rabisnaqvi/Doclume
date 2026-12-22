@@ -9,6 +9,8 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-22
+
 ### Added
 - Anonymous repeat-usage counts in the web reader and VS Code preview: Doclume counts distinct days with a qualifying read (30 seconds with a real 300+ word document visible; built-in samples excluded) locally on your device, and sends one anonymous count — only the milestone (1, 2, 5 or 10 days), the host and a schema version — when a total is reached. No identifiers, document information or reading history are sent, and counts are per browser/VS Code profile, so they are directional rather than a user count. Web opt-out is the “Share anonymous usage counts” toggle in the Privacy dialog (landing page or reader footer), and browsers sending Do Not Track are honored; in VS Code, set `doclume.shareAnonymousUsage` to false (a telemetry level other than `all` also turns it off). Opting out stops local counting too, including in other open tabs of the same browser.
 

@@ -2,7 +2,7 @@
   "name": "doclume",
   "displayName": "Doclume",
   "description": "Read Markdown in its own tab or beside your source. Live preview, five themes, searchable diagrams and resizable tables.",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "publisher": "rabisnaqvi",
   "license": "MIT",
   "repository": {
