@@ -10,6 +10,17 @@ export {
   FEEDBACK_ENDPOINT_WEB,
   feedbackComposerUrl,
 } from './feedback.js';
+export {
+  USAGE_ENDPOINT,
+  USAGE_ENDPOINT_WEB,
+  USAGE_SCHEMA_VERSION,
+  emptyUsageState,
+  localDayKey,
+  markUsageReported,
+  optOutUsageState,
+  parseUsageState,
+  recordUsageDay,
+} from './usage.js';
 export { THEMES } from './themes.js';
 export { detectDocumentKind, isSupportedFilename, SUPPORTED_EXTENSIONS } from './document-kind.js';
 export type {
@@ -26,4 +37,6 @@ export type {
   FeedbackHost,
   FeedbackThumb,
   FeedbackState,
+  UsageMilestone,
+  UsageState,
 } from './types.js';

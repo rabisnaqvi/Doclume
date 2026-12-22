@@ -190,6 +190,11 @@
           ],
           "default": "auto",
           "description": "Doclume theme for the markdown preview. \"auto\" follows the active workbench color theme (light → Manual, dark → Console)."
+        },
+        "doclume.shareAnonymousUsage": {
+          "type": "boolean",
+          "default": true,
+          "description": "Share anonymous repeat-usage counts with Doclume: one count when this profile reaches 1, 2, 5 and 10 distinct reading days. Only the milestone, \"vscode\" and a schema version are sent — no identifiers or document information. Turning this off stops local counting too. A VS Code telemetry level other than \"all\" also turns this off."
         }
       }
     }

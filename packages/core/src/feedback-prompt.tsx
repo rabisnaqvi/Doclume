@@ -11,40 +11,56 @@ export interface UseFeedbackTriggerOptions {
   enabled?: boolean;
   /** Change this per document to reset dwell/progress/shown. */
   resetKey?: unknown;
+  /**
+   * Minimum reading progress (0..1) for dwell to accumulate and fire.
+   * Defaults to the feedback bar (halfway). Usage counting passes 0:
+   * 30s visible on a ≥300-word document qualifies at any depth.
+   */
+  dwellMinProgress?: number;
+  /** False disables the scrolled-to-end path, leaving dwell as the only signal. */
+  scrollPath?: boolean;
 }
 
 /**
- * One-and-done invitation trigger: fires once per `resetKey` on a ≥300-word
- * article when either signal proves a real read — scrolled ≥90% through it
- * (past its top, so a doc fitting the screen does not fire on load), or
- * ≥30s visible dwell having reached halfway.
+ * One-shot read trigger: fires once per `resetKey` on a ≥300-word article
+ * when either signal proves a real read — scrolled ≥90% through it (past its
+ * top, so a doc fitting the screen does not fire on load), or ≥30s visible
+ * dwell having reached `dwellMinProgress`. Usage counting passes
+ * `dwellMinProgress: 0, scrollPath: false` for the dwell-only signal.
  * Hosts own persistence — `shown` going true is the host's signal to remember
- * that an unanswered close/switch must settle as dismissed.
+ * that an unanswered close/switch must settle as dismissed (feedback hosts).
  */
 export function useFeedbackTrigger({
   articleRef,
   words,
   enabled = true,
   resetKey,
+  dwellMinProgress = FEEDBACK_MIN_DWELL_PROGRESS,
+  scrollPath = true,
 }: UseFeedbackTriggerOptions): boolean {
   const [shown, setShown] = useState(false);
   const dwellRef = useRef(0);
   const shownRef = useRef(false);
-  const optionsRef = useRef({ words, enabled });
-  optionsRef.current = { words, enabled };
+  const optionsRef = useRef({ words, enabled, dwellMinProgress, scrollPath });
+  optionsRef.current = { words, enabled, dwellMinProgress, scrollPath };
 
   const evaluate = useCallback((): boolean => {
     if (shownRef.current) return true;
     if (document.visibilityState !== 'visible') return false;
-    const { words: currentWords, enabled: isEnabled } = optionsRef.current;
+    const {
+      words: currentWords,
+      enabled: isEnabled,
+      dwellMinProgress: minProgress,
+      scrollPath: scrollEnabled,
+    } = optionsRef.current;
     if (!isEnabled || currentWords < FEEDBACK_MIN_WORDS) return false;
     const el = articleRef.current;
     if (!el) return false;
     const rect = el.getBoundingClientRect();
     const progress = readingProgress(rect.top, rect.height, window.innerHeight);
-    const reachedEnd = rect.top < 0 && progress >= FEEDBACK_MIN_PROGRESS;
+    const reachedEnd = scrollEnabled && rect.top < 0 && progress >= FEEDBACK_MIN_PROGRESS;
     const dwelledDeep =
-      dwellRef.current >= FEEDBACK_MIN_DWELL_MS && progress >= FEEDBACK_MIN_DWELL_PROGRESS;
+      dwellRef.current >= FEEDBACK_MIN_DWELL_MS && progress >= minProgress;
     if (!reachedEnd && !dwelledDeep) return false;
     shownRef.current = true;
     setShown(true);
@@ -70,14 +86,14 @@ export function useFeedbackTrigger({
       evaluate();
     };
     const timer = window.setInterval(() => {
-      const { enabled: isEnabled, words: currentWords } = optionsRef.current;
+      const { enabled: isEnabled, words: currentWords, dwellMinProgress: minProgress } = optionsRef.current;
       const el = articleRef.current;
       if (
         isEnabled && currentWords >= FEEDBACK_MIN_WORDS && el &&
         document.visibilityState === 'visible' && !shownRef.current
       ) {
         const rect = el.getBoundingClientRect();
-        if (readingProgress(rect.top, rect.height, window.innerHeight) >= FEEDBACK_MIN_DWELL_PROGRESS) {
+        if (readingProgress(rect.top, rect.height, window.innerHeight) >= minProgress) {
           dwellRef.current += TICK_MS;
         }
       }

@@ -149,6 +149,114 @@ test('Give feedback opens the prefilled GitHub composer for thumbs up', async ({
   await popup.close();
 });
 
+test('records one anonymous usage milestone for a qualifying day and honors opt-out', async ({ page }) => {
+  await page.clock.install();
+  const milestonePosts: string[] = [];
+  await page.route('**/api/usage-milestone', async (route) => {
+    milestonePosts.push(route.request().postData() ?? '');
+    await route.fulfill({ status: 204 });
+  });
+  await page.addInitScript((markdown) => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'long.md' }));
+  }, longMarkdown);
+
+  await page.goto('/read');
+  await expect(page.locator('article.markdown')).toContainText('Section 60');
+  // Usage bar is dwell-only: no scrolling needed.
+  for (let i = 0; i < 92; i++) await page.clock.fastForward(500);
+  await expect.poll(() => milestonePosts.length).toBe(1);
+  expect(milestonePosts[0]).toContain('{"v":1,"milestone":1,"host":"web"}');
+  const stored = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('doclume-usage-v1') ?? 'null'));
+  expect(stored).toMatchObject({ count: 1, pending: [], reported: [1], optedOut: false });
+
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Privacy' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Privacy' });
+  await dialog.getByRole('checkbox', { name: 'Share anonymous usage counts' }).setChecked(false);
+  await expect.poll(() => page.evaluate(() =>
+    (JSON.parse(localStorage.getItem('doclume-usage-v1') ?? 'null') as { optedOut?: boolean }).optedOut))
+    .toBe(true);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+
+  await page.reload();
+  await expect(page.locator('article.markdown')).toContainText('Section 60');
+  for (let i = 0; i < 92; i++) await page.clock.fastForward(500);
+  expect(milestonePosts).toHaveLength(1);
+});
+
+test('retries a pending usage milestone on the next visit after a server failure', async ({ page }) => {
+  await page.clock.install();
+  const milestonePosts: string[] = [];
+  let status = 500;
+  await page.route('**/api/usage-milestone', async (route) => {
+    milestonePosts.push(route.request().postData() ?? '');
+    await route.fulfill({ status });
+  });
+  await page.addInitScript((markdown) => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'long.md' }));
+  }, longMarkdown);
+
+  await page.goto('/read');
+  await expect(page.locator('article.markdown')).toContainText('Section 60');
+  for (let i = 0; i < 92; i++) await page.clock.fastForward(500);
+  await expect.poll(() => milestonePosts.length).toBe(1);
+  const pending = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('doclume-usage-v1') ?? 'null'));
+  expect(pending).toMatchObject({ count: 1, pending: [1], reported: [] });
+
+  status = 204;
+  await page.reload();
+  await expect(page.locator('article.markdown')).toContainText('Section 60');
+  await expect.poll(() => milestonePosts.length).toBe(2);
+  await expect.poll(() => page.evaluate(() =>
+    (JSON.parse(localStorage.getItem('doclume-usage-v1') ?? 'null') as { reported?: number[] }).reported))
+    .toEqual([1]);
+});
+
+test('does not count usage when the browser sends Do Not Track', async ({ page }) => {
+  await page.clock.install();
+  const milestonePosts: string[] = [];
+  await page.route('**/api/usage-milestone', async (route) => {
+    milestonePosts.push(route.request().postData() ?? '');
+    await route.fulfill({ status: 204 });
+  });
+  await page.addInitScript((markdown) => {
+    Object.defineProperty(navigator, 'doNotTrack', { value: '1' });
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'long.md' }));
+  }, longMarkdown);
+
+  await page.goto('/read');
+  await expect(page.locator('article.markdown')).toContainText('Section 60');
+  for (let i = 0; i < 92; i++) await page.clock.fastForward(500);
+  await expect.poll(() => milestonePosts.length).toBe(0);
+  const stored = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('doclume-usage-v1') ?? '{"count":0}'));
+  expect(stored.count).toBe(0);
+
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Privacy' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Privacy' });
+  await expect(dialog.getByRole('checkbox', { name: 'Share anonymous usage counts' })).toBeDisabled();
+  await expect(dialog.getByText('Your browser’s Do Not Track setting keeps this off.')).toBeVisible();
+});
+
+test('does not count usage for a built-in sample document', async ({ page }) => {
+  await page.clock.install();
+  const milestonePosts: string[] = [];
+  await page.route('**/api/usage-milestone', async (route) => {
+    milestonePosts.push(route.request().postData() ?? '');
+    await route.fulfill({ status: 204 });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try a sample' }).first().click();
+  await expect(page.getByRole('heading', { name: 'The architecture of attention' })).toBeVisible();
+  for (let i = 0; i < 92; i++) await page.clock.fastForward(500);
+  await expect.poll(() => milestonePosts.length).toBe(0);
+});
+
 test('keeps code block controls pinned while scrolling horizontally', async ({ page }) => {
   await page.addInitScript((markdown) => {
     localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));

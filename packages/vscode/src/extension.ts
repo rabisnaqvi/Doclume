@@ -5,21 +5,59 @@ import {
   THEMES,
   FEEDBACK_COMPOSER_BASE,
   FEEDBACK_ENDPOINT,
+  USAGE_ENDPOINT,
+  USAGE_SCHEMA_VERSION,
   detectDocumentKind,
+  emptyUsageState,
   feedbackComposerUrl,
   isSupportedFilename,
+  localDayKey,
+  markUsageReported,
+  optOutUsageState,
+  parseUsageState,
+  recordUsageDay,
   type DocumentKind,
   type FeedbackState,
   type FeedbackThumb,
   type ThemeId,
+  type UsageMilestone,
+  type UsageState,
   type WebviewMessage,
 } from '@doclume/core';
 
-type InitialDoc = { markdown: string; kind: DocumentKind; feedbackState?: FeedbackState };
+type InitialDoc = {
+  markdown: string;
+  kind: DocumentKind;
+  feedbackState?: FeedbackState;
+  usageOptedOut?: boolean;
+};
 
 const FEEDBACK_STATE_KEY = 'doclume.feedbackState';
 const FEEDBACK_STATES: ReadonlySet<string> = new Set(['up', 'down', 'dismissed']);
 const FEEDBACK_THUMBS: ReadonlySet<string> = new Set(['up', 'down']);
+
+const USAGE_STATE_KEY = 'doclume.usageState.v1';
+
+/** Off when the user disabled sharing in Doclume settings or limited VS Code telemetry. */
+function usageOptedOutBySettings(): boolean {
+  if (vscode.workspace.getConfiguration('doclume').get<boolean>('shareAnonymousUsage') === false) {
+    return true;
+  }
+  const level = vscode.workspace.getConfiguration('telemetry').get<string>('telemetryLevel');
+  return level !== undefined && level !== 'all';
+}
+
+/** Anonymous usage milestone only. Resolves false on any failure; the milestone stays pending. */
+async function postUsageMilestone(milestone: UsageMilestone): Promise<boolean> {
+  try {
+    const res = await fetch(USAGE_ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ v: USAGE_SCHEMA_VERSION, milestone, host: 'vscode' }),
+    });
+    return res.ok;
+  } catch { return false; }
+}
 
 /** Anonymous thumb count only. Fire-and-forget from the extension host. */
 function recordThumb(thumb: FeedbackThumb): void {
@@ -334,7 +372,12 @@ export function activate(context: vscode.ExtensionContext): void {
         rawFeedbackState !== undefined && FEEDBACK_STATES.has(rawFeedbackState)
           ? (rawFeedbackState as FeedbackState)
           : undefined;
-      const initialDoc: InitialDoc = { markdown: document.getText(), kind, feedbackState };
+      const initialDoc: InitialDoc = {
+        markdown: document.getText(),
+        kind,
+        feedbackState,
+        usageOptedOut: usageOptedOutBySettings(),
+      };
       panel.webview.html = buildWebviewHtml(panel.webview, context.extensionUri, nonce, theme, baseUri, initialDoc);
 
       const sendUpdateNow = (markdown = sourceDocument.getText()): void => {
@@ -376,6 +419,60 @@ export function activate(context: vscode.ExtensionContext): void {
       let feedbackShownPending = false;
       let feedbackSettled = feedbackState !== undefined;
 
+      // Repeat-usage state lives here; the webview only reports qualifying days.
+      let usageState = parseUsageState(context.globalState.get(USAGE_STATE_KEY));
+      const persistUsage = (next: UsageState): ReturnType<typeof context.globalState.update> => {
+        usageState = next;
+        return context.globalState.update(USAGE_STATE_KEY, next);
+      };
+      let flushInFlight: Promise<void> | null = null;
+      // Concurrent calls share one run. Stored state is re-read before and
+      // after every send so this panel never overwrites a newer count or a
+      // milestone another panel already reported.
+      const flushUsage = (): Promise<void> => {
+        if (flushInFlight) return flushInFlight;
+        const run = (async (): Promise<void> => {
+          const snapshot = parseUsageState(context.globalState.get(USAGE_STATE_KEY)).pending;
+          for (const milestone of snapshot) {
+            if (usageOptedOutBySettings()) return;
+            const stored = parseUsageState(context.globalState.get(USAGE_STATE_KEY));
+            if (stored.optedOut) {
+              await persistUsage(stored);
+              return;
+            }
+            if (!stored.pending.includes(milestone)) continue;
+            if (!(await postUsageMilestone(milestone))) return;
+            if (usageOptedOutBySettings()) return;
+            const latest = parseUsageState(context.globalState.get(USAGE_STATE_KEY));
+            if (latest.optedOut) {
+              await persistUsage(latest);
+              return;
+            }
+            await persistUsage(markUsageReported(latest, milestone));
+          }
+        })();
+        flushInFlight = run;
+        void run.finally(() => {
+          if (flushInFlight === run) flushInFlight = null;
+        });
+        return run;
+      };
+      const recordQualifyingDay = (): void => {
+        if (usageOptedOutBySettings()) {
+          persistUsage(optOutUsageState(usageState));
+          return;
+        }
+        // Re-read: another panel may have counted today first. A stored opt-out
+        // from when settings were off resets to fresh now that sharing is on,
+        // keeping reported milestones so they are not sent again.
+        const stored = parseUsageState(context.globalState.get(USAGE_STATE_KEY));
+        const base = stored.optedOut ? { ...emptyUsageState(), reported: stored.reported } : stored;
+        const { state: next } = recordUsageDay(base, localDayKey());
+        if (next !== base) persistUsage(next);
+        void flushUsage();
+      };
+      if (!usageOptedOutBySettings() && usageState.pending.length > 0) void flushUsage();
+
       // Send initial content once webview signals ready
       panel.webview.onDidReceiveMessage((msg) => {
         if (msg.type === 'ready') {
@@ -396,6 +493,8 @@ export function activate(context: vscode.ExtensionContext): void {
           }
         } else if (msg.type === 'feedback-open' && FEEDBACK_THUMBS.has(msg.thumb)) {
           void vscode.env.openExternal(vscode.Uri.parse(feedbackComposerUrl(msg.thumb, 'vscode')));
+        } else if (msg.type === 'usage-qualifying') {
+          recordQualifyingDay();
         }
       });
 
@@ -424,6 +523,15 @@ export function activate(context: vscode.ExtensionContext): void {
         if (e.affectsConfiguration('doclume.theme')) {
           theme = resolvePreviewTheme(vscode.workspace.getConfiguration('doclume'));
           sendTheme(theme);
+        }
+        if (
+          e.affectsConfiguration('doclume.shareAnonymousUsage') ||
+          e.affectsConfiguration('telemetry.telemetryLevel')
+        ) {
+          const optedOut = usageOptedOutBySettings();
+          if (optedOut) persistUsage(optOutUsageState(usageState));
+          const msg: WebviewMessage = { type: 'usage-setting', optedOut };
+          void panel.webview.postMessage(msg);
         }
       });
 
