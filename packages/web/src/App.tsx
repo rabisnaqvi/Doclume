@@ -2,7 +2,15 @@ import React, { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffe
 import {
   THEMES,
   SUPPORTED_EXTENSIONS,
+  USAGE_ENDPOINT_WEB,
+  USAGE_SCHEMA_VERSION,
   detectDocumentKind,
+  emptyUsageState,
+  localDayKey,
+  markUsageReported,
+  optOutUsageState,
+  parseUsageState,
+  recordUsageDay,
   renderDocument,
   destroyMediaViewer,
   type Theme,
@@ -12,6 +20,7 @@ import {
   type DocumentRenderResult,
   type FeedbackState,
   type FeedbackThumb,
+  type UsageState,
 } from '@doclume/core';
 import {
   FeedbackPrompt,
@@ -21,6 +30,7 @@ import {
   feedbackComposerUrl,
   useFeedbackTrigger,
   useFind,
+  useTodayKey,
   type FindApi,
 } from '@doclume/core/react';
 import '@doclume/core/css/themes.css';
@@ -31,6 +41,7 @@ import { useReadingSession } from './use-reading-session.js';
 import { BrandKit } from './components/brand-kit.js';
 import { DocumentShell } from './components/DocumentShell.js';
 import { LandingPage } from './components/landing-page.js';
+import { PrivacyDialog } from './components/privacy-dialog.js';
 import { Icon } from './components/Icon.js';
 import { ReaderPane } from './components/ReaderPane.js';
 import { DEFAULT_SAMPLE } from './components/sample-previews.js';
@@ -531,6 +542,21 @@ function readFeedbackState(): FeedbackState | null {
   } catch { return null; }
 }
 
+const USAGE_KEY = 'doclume-usage-v1';
+
+function readUsageState(): UsageState {
+  try {
+    return parseUsageState(JSON.parse(localStorage.getItem(USAGE_KEY) ?? 'null'));
+  } catch { return emptyUsageState(); }
+}
+
+/** Browsers that send Do Not Track opt out of usage counting entirely. */
+function browserDoNotTrack(): boolean {
+  try {
+    return navigator.doNotTrack === '1';
+  } catch { return false; }
+}
+
 /** Anonymous thumb count only. Fire-and-forget: recording never blocks the reader. */
 function recordThumb(thumb: FeedbackThumb): void {
   const body = JSON.stringify({ v: 1, thumb, host: 'web' });
@@ -861,6 +887,100 @@ export function App() {
     if (feedbackAnswer) setFeedbackAnswer(null);
     else settleFeedback('dismissed');
   };
+
+  /* Anonymous repeat-usage milestones: distinct qualifying days, counted locally. */
+  const doNotTrack = browserDoNotTrack();
+  const [usageState, setUsageState] = useState<UsageState>(readUsageState);
+  const usageStateRef = useRef(usageState);
+  const usageOptedOut = usageState.optedOut || doNotTrack;
+  const privacyRef = useRef<HTMLDialogElement>(null);
+  const showPrivacy = useCallback(() => { privacyRef.current?.showModal(); }, []);
+
+  const persistUsage = useCallback((next: UsageState) => {
+    usageStateRef.current = next;
+    setUsageState(next);
+    try { localStorage.setItem(USAGE_KEY, JSON.stringify(next)); } catch { /* Keep the choice in this tab. */ }
+  }, []);
+
+  const flushInFlightRef = useRef<Promise<void> | null>(null);
+
+  // Send pending milestones; failures stay pending and retry on the next visit.
+  // Concurrent calls share one run, and another tab's opt-out wins over this
+  // tab's stale pending list — storage is re-read before every send.
+  const flushUsagePending = useCallback((): Promise<void> => {
+    if (flushInFlightRef.current) return flushInFlightRef.current;
+    const snapshot = [...usageStateRef.current.pending];
+    const run = (async (): Promise<void> => {
+      for (const milestone of snapshot) {
+        if (usageStateRef.current.optedOut || doNotTrack) return;
+        const stored = readUsageState();
+        if (stored.optedOut) {
+          persistUsage(stored);
+          return;
+        }
+        try {
+          const res = await fetch(USAGE_ENDPOINT_WEB, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ v: USAGE_SCHEMA_VERSION, milestone, host: 'web' }),
+            keepalive: true,
+          });
+          if (!res.ok) return;
+          persistUsage(markUsageReported(usageStateRef.current, milestone));
+        } catch { return; }
+      }
+    })();
+    flushInFlightRef.current = run;
+    void run.finally(() => {
+      if (flushInFlightRef.current !== run) return;
+      flushInFlightRef.current = null;
+      // A milestone queued while this run was in flight still needs sending.
+      if (usageStateRef.current.pending.some((m) => !snapshot.includes(m))) {
+        void flushUsagePending();
+      }
+    });
+    return run;
+  }, [persistUsage, doNotTrack]);
+
+  useEffect(() => { void flushUsagePending(); }, [flushUsagePending]);
+
+  const setUsageOptedOut = useCallback((optedOut: boolean) => {
+    if (doNotTrack) return;
+    // Reported milestones survive the toggle so re-enabling never re-sends one.
+    const reported = usageStateRef.current.reported;
+    persistUsage(optedOut ? optOutUsageState(usageStateRef.current) : { ...emptyUsageState(), reported });
+  }, [persistUsage, doNotTrack]);
+
+  // Re-arm the usage trigger at local midnight so a long-lived tab can count a new day.
+  const todayKey = useTodayKey();
+
+  const usageTriggerShown = useFeedbackTrigger({
+    articleRef: contentRef,
+    words: stats?.words ?? 0,
+    enabled: !usageOptedOut && !isSample && renderStatus === 'ready',
+    resetKey: `${documentKey}|${todayKey}|${usageOptedOut}`,
+    dwellMinProgress: 0,
+    scrollPath: false,
+  });
+
+  const recordQualifyingDay = useCallback(() => {
+    if (doNotTrack) return;
+    // Another tab may have opted out or counted today first. Opt-out wins;
+    // otherwise the higher count is the base.
+    const stored = readUsageState();
+    if (stored.optedOut) {
+      if (!usageStateRef.current.optedOut) persistUsage(stored);
+      return;
+    }
+    const base = stored.count > usageStateRef.current.count ? stored : usageStateRef.current;
+    const { state: next, milestone } = recordUsageDay(base, localDayKey());
+    if (next !== base) persistUsage(next);
+    if (milestone !== null || next.pending.length > 0) void flushUsagePending();
+  }, [doNotTrack, persistUsage, flushUsagePending]);
+
+  useEffect(() => {
+    if (usageTriggerShown) recordQualifyingDay();
+  }, [usageTriggerShown, recordQualifyingDay]);
   const isLoading = hasDocument && renderStatus === 'loading';
   const showSidebar = !focusMode && !sidebarCollapsed && (isLoading || toc.length > 0);
   const retryRender = useCallback(() => {
@@ -926,6 +1046,7 @@ export function App() {
           onPaste={() => setPasteOpen(true)}
           onBrand={onBrand}
           onSample={(sample) => navigate('/read', sample)}
+          onPrivacy={showPrivacy}
         />
       ) : <DocumentShell
         focusMode={focusMode}
@@ -969,6 +1090,8 @@ export function App() {
             <a href={FEEDBACK_COMPOSER_BASE} target="_blank" rel="noopener noreferrer">Give feedback</a>
             <span className="app-footer__dot" />
             <a href="/brand" onClick={onBrand}>Brand kit</a>
+            <span className="app-footer__dot" />
+            <button type="button" onClick={showPrivacy}>Privacy</button>
           </footer>
         }
       />}
@@ -1011,6 +1134,13 @@ export function App() {
       )}
 
       <PasteModal open={pasteOpen} onClose={() => setPasteOpen(false)} onRender={renderPasted} />
+
+      <PrivacyDialog
+        ref={privacyRef}
+        optedOut={usageOptedOut}
+        doNotTrack={doNotTrack}
+        onUsageToggle={setUsageOptedOut}
+      />
 
       {alertMessage && (
         <div className="open-error" role="alert">

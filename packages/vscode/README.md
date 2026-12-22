@@ -87,7 +87,9 @@ Highlighting uses the CSS Custom Highlight API (VS Code and its compatible edito
 {
   // auto | library | lamplight | manual | console | contrast
   // auto follows VS Code light/dark: light → Manual, dark → Console
-  "doclume.theme": "auto"
+  "doclume.theme": "auto",
+  // Anonymous repeat-usage counts (see Privacy). Off stops counting locally too.
+  "doclume.shareAnonymousUsage": true
 }
 ```
 
@@ -123,6 +125,8 @@ Run the VS Code-specific checks with:
 ## Privacy
 
 Doclume previews render locally; your documents never leave your machine. If you answer the one-time “Enjoying Doclume?” prompt in the preview, Doclume counts that single click anonymously (thumbs up or down, VS Code) to improve the reader. Nothing about your document is sent with it. The full **Doclume: Give Feedback** command only opens GitHub Discussions in your browser.
+
+Doclume also counts distinct days this VS Code profile has a qualifying read (30 seconds with a real document of 300+ words visible in the preview), kept only on your machine, and sends one anonymous count when the total reaches 1, 2, 5 or 10 days. Only that milestone number, “vscode” and a schema version are sent — no identifiers, document information or reading history; the hosting provider sees the request itself (such as its time and network address) only to answer it. Turn it off with `"doclume.shareAnonymousUsage": false` (days read while off are not counted); a VS Code telemetry level other than `all` also turns it off.
 
 ## License
 

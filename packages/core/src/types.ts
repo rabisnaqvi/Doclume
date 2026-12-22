@@ -53,13 +53,30 @@ export type FeedbackThumb = 'up' | 'down';
 /** Settled feedback-prompt state, persisted per host. Absent means unseen. */
 export type FeedbackState = FeedbackThumb | 'dismissed';
 
+export type UsageMilestone = 1 | 2 | 5 | 10;
+
+/**
+ * Local repeat-usage state, persisted per host (web localStorage, VSCode
+ * globalState). Only the latest qualifying day is kept, never day history.
+ * `pending` milestones are unsent; `reported` were accepted by the server.
+ */
+export interface UsageState {
+  count: number;
+  lastDay: string | null;
+  pending: UsageMilestone[];
+  reported: UsageMilestone[];
+  optedOut: boolean;
+}
+
 export type WebviewMessage =
   | { type: 'update'; markdown: string; kind: DocumentKind }
   | { type: 'theme'; id: ThemeId }
-  | { type: 'find' };
+  | { type: 'find' }
+  | { type: 'usage-setting'; optedOut: boolean };
 
 export type HostMessage =
   | { type: 'ready' }
   | { type: 'feedback-shown' }
   | { type: 'feedback-settled'; state: FeedbackState }
-  | { type: 'feedback-open'; thumb: FeedbackThumb };
+  | { type: 'feedback-open'; thumb: FeedbackThumb }
+  | { type: 'usage-qualifying' };

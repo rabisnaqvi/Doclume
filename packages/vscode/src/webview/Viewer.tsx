@@ -10,7 +10,7 @@ import {
   type WebviewMessage,
   type HostMessage,
 } from '@doclume/core';
-import { FeedbackPrompt, useFeedbackTrigger, useFind } from '@doclume/core/react';
+import { FeedbackPrompt, useFeedbackTrigger, useFind, useTodayKey } from '@doclume/core/react';
 import { FindBar } from './FindBar.js';
 import '@doclume/core/css/themes.css';
 import '@doclume/core/css/markdown.css';
@@ -22,7 +22,13 @@ declare function acquireVsCodeApi(): { postMessage(msg: unknown): void };
 
 declare global {
   interface Window {
-    __DOCLUME_INIT__?: { markdown: string; kind?: DocumentKind; theme: ThemeId; feedbackState?: FeedbackState };
+    __DOCLUME_INIT__?: {
+      markdown: string;
+      kind?: DocumentKind;
+      theme: ThemeId;
+      feedbackState?: FeedbackState;
+      usageOptedOut?: boolean;
+    };
   }
 }
 
@@ -42,6 +48,7 @@ export function Viewer() {
   const [words, setWords] = useState(0);
   const [feedbackAnswer, setFeedbackAnswer] = useState<FeedbackThumb | null>(null);
   const [feedbackSettled, setFeedbackSettled] = useState<FeedbackState | null>(init?.feedbackState ?? null);
+  const [usageOptedOut, setUsageOptedOut] = useState(init?.usageOptedOut ?? false);
   const [focusNonce, bumpFocusNonce] = useReducer((v: number) => v + 1, 0);
 
   // Highlights and hit counting only run while the bar is open; the query survives closing.
@@ -108,6 +115,23 @@ export function Viewer() {
   };
   const feedbackPromptVisible = feedbackAnswer !== null || (!feedbackSettled && feedbackShown);
 
+  // Repeat-usage qualifying read: 30s visible on a ≥300-word doc, re-armed daily.
+  // The extension host owns counting, storage, opt-out and posting.
+  const todayKey = useTodayKey();
+  const usageShown = useFeedbackTrigger({
+    articleRef: contentRef,
+    words,
+    enabled: Boolean(markdown) && !usageOptedOut,
+    resetKey: `${todayKey}|${usageOptedOut}`,
+    dwellMinProgress: 0,
+    scrollPath: false,
+  });
+  useEffect(() => {
+    if (!usageShown) return;
+    const msg: HostMessage = { type: 'usage-qualifying' };
+    vscode?.postMessage(msg);
+  }, [usageShown]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const find = findRef.current;
@@ -148,6 +172,8 @@ export function Viewer() {
         setTheme(msg.id);
       } else if (msg.type === 'find') {
         openFindRef.current();
+      } else if (msg.type === 'usage-setting') {
+        setUsageOptedOut(msg.optedOut);
       }
     };
 

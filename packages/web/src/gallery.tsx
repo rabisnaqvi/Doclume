@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { bootstrapRoot, destroyMediaViewer, detectDocumentKind, renderDocument, THEMES, type Theme } from '@doclume/core';
 import { FeedbackPrompt, FindControls, useFind, type FeedbackPromptState } from '@doclume/core/react';
+import { PrivacyDialog } from './components/privacy-dialog.js';
 import table from '../../../tests/fixtures/resizable-table.md?raw';
 import rich from '../../../tests/fixtures/rich.md?raw';
 import wide from '../../../tests/fixtures/scroll-affordance.md?raw';
@@ -44,6 +45,7 @@ function Gallery() {
   const [example, setExample] = useState(EXAMPLES[0].label);
   const [state, setState] = useState(SEARCH_STATES[0].label);
   const [feedback, setFeedback] = useState('');
+  const [privacy, setPrivacy] = useState('');
   const [width, setWidth] = useState('');
 
   return (
@@ -69,6 +71,13 @@ function Gallery() {
           </select>
         </label>
         <label>
+          Privacy dialog
+          <select value={privacy} onChange={(e) => setPrivacy(e.target.value)}>
+            <option value="">Closed</option>
+            <option value="open">Open</option>
+          </select>
+        </label>
+        <label>
           Width
           <select value={width} onChange={(e) => setWidth(e.target.value)}>
             <option value="">Fit</option>
@@ -81,7 +90,7 @@ function Gallery() {
           <iframe
             key={id}
             title={name}
-            src={`?${new URLSearchParams({ theme: id, example, state, feedback })}`}
+            src={`?${new URLSearchParams({ theme: id, example, state, feedback, privacy })}`}
             style={width ? { flex: 'none', width: Number(width) } : undefined}
           />
         ))}
@@ -157,8 +166,17 @@ function Preview({ theme }: { theme: Theme }) {
           onGiveFeedback={() => {}}
         />
       )}
+      {params.get('privacy') === 'open' && <GalleryPrivacyDialog />}
     </main>
   );
+}
+
+function GalleryPrivacyDialog() {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return <PrivacyDialog ref={ref} optedOut={false} doNotTrack={false} onUsageToggle={() => {}} />;
 }
 
 bootstrapRoot((root) => {

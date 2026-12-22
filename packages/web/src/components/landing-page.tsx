@@ -17,6 +17,7 @@ interface LandingPageProps {
   onPaste: () => void;
   onSample: (doc: Sample) => void;
   onBrand: MouseEventHandler<HTMLAnchorElement>;
+  onPrivacy: () => void;
 }
 
 function Film({ onOpen, onTry }: Pick<LandingPageProps, 'onOpen'> & { onTry: () => void }) {
@@ -102,10 +103,8 @@ flowchart LR
 For Market Square or East Bank, take the local at **23:42**.`,
 };
 
-export function LandingPage({ hasDocument, onReader, onOpen, onPaste, onSample, onBrand }: LandingPageProps) {
+export function LandingPage({ hasDocument, onReader, onOpen, onPaste, onSample, onBrand, onPrivacy }: LandingPageProps) {
   const ide = useRef<HTMLDialogElement>(null);
-  const privacy = useRef<HTMLDialogElement>(null);
-  const showPrivacy = () => privacy.current?.showModal();
   const trySample = () => onSample(DEFAULT_SAMPLE);
   const actions = (
     <div className="actions">
@@ -261,7 +260,7 @@ export function LandingPage({ hasDocument, onReader, onOpen, onPaste, onSample, 
                 Our resident moth enjoys long documents, warm lighting and a well-structured
                 table of contents.
               </p>
-              <p>He’s read the entire <button onClick={showPrivacy}>privacy policy</button>.</p>
+              <p>He’s read the entire <button onClick={onPrivacy}>privacy policy</button>.</p>
               <p>
                 <i>He has some notes.</i>
               </p>
@@ -303,7 +302,7 @@ export function LandingPage({ hasDocument, onReader, onOpen, onPaste, onSample, 
           </a>
           <a href={`${GITHUB}/blob/main/CHANGELOG.md`}>Changelog</a>
           <a href={PROFILE}>Built by Rabis Naqvi</a>
-          <button onClick={showPrivacy}>Privacy</button>
+          <button onClick={onPrivacy}>Privacy</button>
         </div>
         <span>
           Made for readers.
@@ -312,24 +311,6 @@ export function LandingPage({ hasDocument, onReader, onOpen, onPaste, onSample, 
         </span>
       </footer>
 
-      <dialog aria-labelledby="privacy-title" ref={privacy}>
-        <button aria-label="Close" onClick={() => privacy.current?.close()}>
-          <Icon name="close" />
-        </button>
-        <h3 id="privacy-title">Privacy</h3>
-        <p>
-          Doclume opens documents in your browser. It saves your last document and reading preferences on this
-          device when browser storage is available.
-        </p>
-        <p>
-          Use Close document in the reader to remove the saved copy. Remote images in a document may contact
-          their original hosts.
-        </p>
-        <p>
-          If you answer the one-time “Enjoying Doclume?” prompt, Doclume counts that single click
-          anonymously to improve the reader. Nothing about your document is sent with it.
-        </p>
-      </dialog>
     </div>
   );
 }

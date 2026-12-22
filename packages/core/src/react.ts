@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react';
 import { MEDIA_RESTORED_EVENT } from './media-viewer.js';
+import { localDayKey } from './usage.js';
 import { MERMAID_RENDERED_EVENT } from './mermaid.js';
 import {
   DEFAULT_FIND_OPTIONS,
@@ -33,6 +34,29 @@ export {
   FEEDBACK_ENDPOINT_WEB,
   feedbackComposerUrl,
 } from './feedback.js';
+
+/**
+ * Current local calendar day (`YYYY-MM-DD`), re-checked on an interval and
+ * when the tab becomes visible again. Feed it into a trigger `resetKey` so a
+ * long-lived tab/panel can qualify again on a new day.
+ */
+export function useTodayKey(): string {
+  const [todayKey, setTodayKey] = useState(() => localDayKey());
+  useEffect(() => {
+    const tick = (): void =>
+      setTodayKey((current) => {
+        const next = localDayKey();
+        return next === current ? current : next;
+      });
+    const timer = window.setInterval(tick, 30_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
+  return todayKey;
+}
 
 const DEBOUNCE_MS = 150;
 

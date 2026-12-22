@@ -57,11 +57,19 @@ describe('useFeedbackTrigger', () => {
   let shown = false;
   let article: HTMLElement | null = null;
 
-  type ProbeOpts = { words: number; enabled?: boolean; resetKey?: string; rectTop?: number; rectHeight?: number };
+  type ProbeOpts = {
+    words: number;
+    enabled?: boolean;
+    resetKey?: string;
+    rectTop?: number;
+    rectHeight?: number;
+    dwellMinProgress?: number;
+    scrollPath?: boolean;
+  };
 
   /* Hoisted: rerenders must hit the same component instance or hook state resets spuriously. */
-  function Probe({ words, enabled, resetKey, rootRef }: ProbeOpts & { rootRef: RefObject<Element | null> }) {
-    shown = useFeedbackTrigger({ articleRef: rootRef, words, enabled, resetKey });
+  function Probe({ words, enabled, resetKey, dwellMinProgress, scrollPath, rootRef }: ProbeOpts & { rootRef: RefObject<Element | null> }) {
+    shown = useFeedbackTrigger({ articleRef: rootRef, words, enabled, resetKey, dwellMinProgress, scrollPath });
     return createElement('article', {
       ref: (el: HTMLElement | null) => {
         (rootRef as { current: Element | null }).current = el;
@@ -171,6 +179,30 @@ describe('useFeedbackTrigger', () => {
     mount({ words: 5000 });
     advance(2_000);
     expect(shown).toBe(false);
+  });
+
+  it('should fire on dwell at any depth in dwell-only usage mode', () => {
+    const height = 5000;
+    // Progress 0.25 — below the feedback halfway bar, fine for usage counting.
+    mount({
+      words: 300,
+      rectTop: window.innerHeight - height / 4,
+      rectHeight: height,
+      dwellMinProgress: 0,
+      scrollPath: false,
+    });
+    advance(FEEDBACK_MIN_DWELL_MS - 500);
+    expect(shown).toBe(false);
+    advance(500);
+    expect(shown).toBe(true);
+  });
+
+  it('should not fire from the scroll path when scrollPath is off', () => {
+    mount({ words: 300, scrollPath: false });
+    advance(500);
+    expect(shown).toBe(false);
+    advance(FEEDBACK_MIN_DWELL_MS);
+    expect(shown).toBe(true);
   });
 
   it('should pause dwell while disabled and resume after', () => {

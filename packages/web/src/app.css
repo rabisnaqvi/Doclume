@@ -1191,6 +1191,90 @@ body.is-focus .app-footer { display: none; }
 
 .app-footer a { color: var(--accent); }
 
+.app-footer button {
+  color: var(--accent);
+  background: none;
+  border: none;
+  font: inherit;
+  padding: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* Brand-styled standalone so the dialog works outside the landing page. */
+.privacy-dialog {
+  width: 480px;
+  max-width: 90vw;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  border: none;
+  padding: 36px;
+  border-radius: 16px;
+  background: var(--brand-background);
+  color: var(--brand-heading);
+  font-family: var(--brand-ui-font);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.privacy-dialog::backdrop {
+  background: color-mix(in srgb, var(--text) 45%, transparent);
+}
+
+.privacy-dialog > button {
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px -12px 0 0;
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.privacy-dialog > button:hover {
+  background: color-mix(in srgb, var(--brand-heading) 8%, transparent);
+}
+
+.privacy-dialog > button:focus-visible {
+  outline: 2px solid var(--brand-heading);
+  outline-offset: 2px;
+}
+
+.privacy-dialog p {
+  margin: 14px 0;
+}
+
+.privacy-dialog__toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.privacy-dialog__toggle input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.privacy-dialog__toggle input:disabled {
+  cursor: not-allowed;
+}
+
+.privacy-dialog__note {
+  font-size: 14px;
+}
+
 .tour-invite {
   display: inline-flex;
   flex-shrink: 0;
